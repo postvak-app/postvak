@@ -1,0 +1,15 @@
+accounts.html	Add an IMAP account to Postvak: config.toml settings, passwords in the OS keyring or a password command, aliases, appearance and where mail is stored on disk.
+agent-guide.html	How LLM agents drive Postvak from a shell: ground rules, reading and searching mail, proposing rules for approval, and acting on mail safely.
+cli.html	Reference for every postvak command and flag: sync, list, search, rules test, log, trash restore, send, gui, daemon and mcp.
+compare.html	Postvak compared to imapfilter, Sieve, procmail, Thunderbird and Apple Mail filters, and AI sorters such as SaneBox: rules with dry runs, undo, and no app open.
+crashes.html	Where Postvak writes crash reports on macOS and Linux, what they contain, and how to attach one to a bug report. Reports are never sent anywhere.
+daemon.html	The Postvak daemon syncs every IMAP account and runs your rules in the background: start at login, run on a server or in Docker, logs and troubleshooting.
+gui.html	The Postvak mail window: keyboard shortcuts, folders, message actions, search, writing mail, HTML mail, and the Rules, Activity and Backups views.
+index.html	Postvak documentation: install, accounts, rules, search, the mail window, the background service, the MCP server for agents and the CLI reference.
+install.html	Install Postvak on macOS with the Homebrew cask, or on Linux as a Flatpak, AppImage, Homebrew formula, cargo install or Docker image.
+mcp.html	Let Claude Desktop, Claude Code, Codex or Cursor read your mail and propose rules over MCP, with scopes that limit what an agent can see and do.
+perf.html	Postvak performance on large mailboxes: benchmarks for the search index, the rules pass, sync reloads, typing a search, opening a message, startup and memory.
+quickstart.html	Get started with Postvak: install, add an IMAP account, sync, open the mail window and write your first rule in rules.toml.
+rules.html	Write Postvak rules in rules.toml: conditions, lists, authenticated senders, actions, forwarding, notifications, timing, and agent proposals you approve.
+search.html	Postvak search finds mail offline as you type: subject, sender, recipients, attachment names and body text, with accent folding, prefix and close matches.
+sending.html	Send mail with Postvak over SMTP: your name on From, signatures, postvak send, the outbox and undo delay, sent copies, and use with mutt, aerc or git send-email.
