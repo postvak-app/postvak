@@ -1465,7 +1465,7 @@ mod tests {
         // A clock left from when the rule ran before must not let it act on older mail.
         fx.store("work").restart_rule_clock("codes", 1).unwrap();
         let (open, wires) = rules_view(&fx);
-        assert_eq!(open.find("AGENT PROPOSAL · AGENT").len(), 1);
+        assert_eq!(open.find("Agent proposal · agent").len(), 1);
         assert_eq!(
             open.find("When mail with subject code arrives in every account / Inbox, delete it.")
                 .len(),
@@ -1783,7 +1783,7 @@ mod tests {
         let fx = Fixture::new(&["work"]);
         std::fs::write(fx.paths.rules_file(), sneaky).unwrap();
         let (open, _wires) = view(&fx, View::Rules);
-        assert_eq!(open.find("AGENT PROPOSAL · AGENT").len(), 1);
+        assert_eq!(open.find("Agent proposal · agent").len(), 1);
         assert_eq!(
             open.labels_containing("with subject [2Jcode arrives").len(),
             1

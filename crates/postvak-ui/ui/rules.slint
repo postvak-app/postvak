@@ -111,20 +111,19 @@ global Columns {
 // What each run kind of a proposal's TOML is drawn in, on the dark code block, in both themes.
 global Code {
     out property <color> plain: Theme.night.text;
-    out property <color> key: Theme.account-dots[0];
-    out property <color> string: Theme.account-dots[2];
-    out property <color> literal: Theme.account-dots[1];
+    out property <color> key: #9fb6e6;
+    out property <color> string: #9ccb8f;
+    out property <color> literal: #e6b85c;
     out property <color> table: Theme.brand-soft;
     // Behind an added line, and a removed one.
-    out property <color> added: Theme.account-dots[2].with-alpha(0.12);
+    out property <color> added: self.string.with-alpha(0.12);
     out property <color> removed: Theme.night.error.with-alpha(0.12);
 }
 
-// Small capitals over a title: "AGENT PROPOSAL", "DRY RUN ON CACHED MAIL".
+// A small label over a title: "Agent proposal", "Dry run on cached mail".
 component Eyebrow inherits Text {
-    font-size: Theme.caps-size;
+    font-size: Theme.small-size;
     font-weight: 600;
-    letter-spacing: Theme.caps-size * 0.12;
     color: Theme.pane.accent;
 }
 
@@ -151,60 +150,42 @@ component ColumnHeading inherits TouchArea {
     Text {
         accessible-role: none;
         width: 100%;
-        text: root.text.to-uppercase() + (root.sort != root.column ? "" : root.ascending ? " ↑" : " ↓");
-        font-size: Theme.caps-size;
+        text: root.text + (root.sort != root.column ? "" : root.ascending ? " ↑" : " ↓");
+        font-size: Theme.small-size;
         font-weight: 600;
-        letter-spacing: Theme.caps-size * 0.12;
         color: Theme.pane.muted;
         overflow: elide;
         vertical-alignment: center;
     }
 }
 
-// A proposal's TOML on the dark code block the canvas gives it: a window bar naming what it does to rules.toml, then
+// A proposal's TOML on ink in both themes: what it does to rules.toml, then
 // each line coloured by kind, an added line tinted green and a removed one red.
 component ProposalCode inherits Rectangle {
     in property <ProposalData> proposal;
     // A long line is cut at the block's edge rather than drawn over the dry run; the accessible label has it whole.
     clip: true;
-    background: Theme.frame.background;
-    border-radius: Theme.radius + Theme.pad / 4;
-    drop-shadow-color: #0f121c40;
-    drop-shadow-blur: 4 * Theme.pad;
-    drop-shadow-offset-y: 2 * Theme.pad;
+    background: Theme.ink.background;
+    border-radius: Theme.pad;
     accessible-role: text;
     accessible-label: root.proposal.toml;
     VerticalLayout {
         HorizontalLayout {
-            height: Theme.row + Theme.pad * 5 / 4;
-            padding-left: Theme.pad * 7 / 4;
-            padding-right: Theme.pad * 7 / 4;
-            spacing: Theme.pad * 3 / 4;
-            for dot in 3: VerticalLayout {
-                alignment: center;
-                Rectangle {
-                    width: Theme.pad * 5 / 4;
-                    height: self.width;
-                    border-radius: self.width / 2;
-                    background: Theme.frame.border;
-                }
-            }
+            padding-top: Theme.pad * 3 / 2;
+            padding-left: 2 * Theme.pad;
+            padding-right: 2 * Theme.pad;
             Text {
                 text: root.proposal.note;
-                font-family: Theme.mono-font;
                 font-size: Theme.small-size;
-                color: Theme.frame.muted;
-                vertical-alignment: center;
+                color: Theme.ink.muted;
                 overflow: elide;
             }
-            Rectangle { horizontal-stretch: 1; }
         }
-        Hairline { palette: Theme.frame; }
         // The lines are drawn in colour, run by run; an invisible read-only TextInput over them, line for line, takes
         // the selection, so the TOML can be copied without its diff marks.
         Rectangle {
             lines := VerticalLayout {
-                padding-top: Theme.pad * 3 / 2;
+                padding-top: Theme.pad;
                 padding-bottom: Theme.pad * 3 / 2;
                 for line in root.proposal.code: Rectangle {
                     height: Theme.row - Theme.pad / 4;
@@ -266,7 +247,7 @@ component ProposalDryRun inherits VerticalLayout {
     alignment: start;
     spacing: Theme.pad;
     Eyebrow {
-        text: "Dry run on cached mail".to-uppercase();
+        text: "Dry run on cached mail";
         color: Theme.pane.muted;
     }
     if root.proposal.counting: Note { text: "Counting…"; }
@@ -347,8 +328,8 @@ component ProposalDryRun inherits VerticalLayout {
     }
 }
 
-// A proposal as the canvas draws it: an accent bar, who proposed it, its name, what it does in a sentence, its TOML
-// beside its dry run (above it in a narrow pane), and Approve, Reject and Edit before approving.
+// A proposal: who proposed it and its name, what it does in a sentence, its dry run beside the TOML it adds (above it
+// in a narrow pane), and Approve, Reject and Edit before approving.
 component ProposalCard inherits Rectangle {
     in property <ProposalData> proposal;
     in property <string> check-icon;
@@ -356,34 +337,19 @@ component ProposalCard inherits Rectangle {
     callback reject();
     callback edit();
     property <bool> wide: root.width > 100 * Theme.pad;
-    background: Theme.pane.faint;
-    border-radius: Theme.radius + Theme.pad / 2;
-    border-width: 1px;
-    border-color: Theme.pane.border;
+    background: Theme.pane.panel;
+    border-radius: Theme.radius;
     VerticalLayout {
         padding: 3 * Theme.pad;
         HorizontalLayout {
-            Rectangle {
-                width: Theme.pad * 7 / 2;
-                height: Theme.pad / 2;
-                border-radius: Theme.pad / 4;
-                background: Theme.brand-glow.with-alpha(1);
-            }
-            Rectangle { horizontal-stretch: 1; }
-        }
-        VerticalLayout {
-            padding-top: Theme.pad * 7 / 4;
-            Eyebrow { text: root.proposal.by.to-uppercase(); }
-        }
-        VerticalLayout {
-            padding-top: Theme.pad * 3 / 4;
+            spacing: Theme.pad;
+            Eyebrow { text: root.proposal.by; }
             SelectableLine {
+                horizontal-stretch: 1;
                 text: root.proposal.label;
-                font-family: Theme.heading-font;
-                font-weight: 600;
-                font-size: Theme.card-title-size;
-                letter-spacing: -0.42px;
-                color: Theme.pane.heading;
+                font-family: Theme.mono-font;
+                font-size: Theme.small-size;
+                color: Theme.pane.muted;
             }
         }
         // The sentence, its values as tokens; it wraps between runs.
@@ -395,7 +361,7 @@ component ProposalCard inherits Rectangle {
                 sentence := FlexboxLayout {
                     spacing-vertical: Theme.pad / 2;
                     for run in root.proposal.sentence: Rectangle {
-                        background: run.kind == 2 ? Theme.pane.panel : transparent;
+                        background: run.kind == 2 ? Theme.pane.pressed : transparent;
                         border-radius: Theme.pad / 2;
                         HorizontalLayout {
                             padding-left: run.kind == 2 ? Theme.pad * 3 / 4 : 0;
@@ -404,9 +370,9 @@ component ProposalCard inherits Rectangle {
                                 accessible-role: none;
                                 text: run.text;
                                 font-family: run.kind == 2 ? Theme.mono-font : Theme.text-font;
-                                font-size: run.kind == 2 ? Theme.compact-size : Theme.lede-size;
-                                font-weight: run.kind == 1 ? 700 : 500;
-                                color: run.kind == 2 ? Theme.pane.text : Theme.pane.secondary;
+                                font-size: run.kind == 2 ? Theme.lede-size : Theme.sentence-size;
+                                font-weight: run.kind == 1 ? 600 : 500;
+                                color: run.kind == 0 ? Theme.pane.secondary : Theme.pane.heading;
                                 vertical-alignment: center;
                                 // A long run wraps within the line; a short one does not, as wrapping one would make it taller.
                                 max-width: sentence.width - 2 * Theme.pad;
@@ -421,14 +387,14 @@ component ProposalCard inherits Rectangle {
             padding-top: Theme.pad * 9 / 4;
             if root.wide: HorizontalLayout {
                 spacing: 3 * Theme.pad;
-                ProposalCode {
-                    horizontal-stretch: 55;
+                ProposalDryRun {
+                    horizontal-stretch: 45;
                     preferred-width: 0;
                     min-width: 0;
                     proposal: root.proposal;
                 }
-                ProposalDryRun {
-                    horizontal-stretch: 45;
+                ProposalCode {
+                    horizontal-stretch: 55;
                     preferred-width: 0;
                     min-width: 0;
                     proposal: root.proposal;
@@ -436,32 +402,33 @@ component ProposalCard inherits Rectangle {
             }
             if !root.wide: VerticalLayout {
                 spacing: 3 * Theme.pad;
-                ProposalCode { proposal: root.proposal; }
                 ProposalDryRun { proposal: root.proposal; }
+                ProposalCode { proposal: root.proposal; }
             }
         }
         HorizontalLayout {
             padding-top: Theme.pad * 11 / 4;
-            spacing: Theme.pad * 3 / 2;
+            spacing: Theme.pad;
             TextButton {
                 text: root.proposal.list ? "Approve change" : "Approve rule";
                 icon: root.check-icon;
                 primary: true;
                 palette: Theme.pane;
+                text-color: Theme.on-brand;
                 clicked => { root.approve(); }
             }
-            TextButton {
-                text: "Reject";
+            if !root.proposal.list: TextButton {
+                text: "Edit before approving";
                 framed: true;
                 palette: Theme.pane;
-                clicked => { root.reject(); }
+                clicked => { root.edit(); }
             }
-            if !root.proposal.list: VerticalLayout {
+            VerticalLayout {
                 alignment: center;
-                padding-left: Theme.pad * 3 / 4;
-                Link {
-                    text: "Edit before approving →";
-                    clicked => { root.edit(); }
+                TextButton {
+                    text: "Reject";
+                    palette: Theme.pane;
+                    clicked => { root.reject(); }
                 }
             }
             Rectangle { horizontal-stretch: 1; }
@@ -525,9 +492,10 @@ export component RulesPane inherits Rectangle {
 
     // The title row starts where the list's and the reader's do.
     VerticalLayout {
-        padding: Theme.inset;
-        padding-top: Theme.pad;
-        spacing: Theme.pad;
+        padding: 2 * Theme.inset;
+        padding-top: Theme.pad * 3 / 2;
+        padding-bottom: 0;
+        spacing: Theme.pad * 3 / 2;
 
         if root.sheet == Sheet.rules && root.banner != "": Text {
             text: root.banner;
@@ -569,31 +537,24 @@ export component RulesPane inherits Rectangle {
         }
         // The sheet's title, with its action at the end.
         HorizontalLayout {
-            min-height: Theme.control;
+            min-height: Theme.control + Theme.pad / 2;
             spacing: Theme.pad;
             if root.sheet != Sheet.rules: Heading {
                 text: root.sheet == Sheet.activity ? "Activity" : "Backups";
+                font-size: Theme.title-size;
                 vertical-alignment: center;
             }
-            // Rules leads with a small-capitals line, then its title in the reader's subject size and its counts.
-            if root.sheet == Sheet.rules: VerticalLayout {
-                spacing: Theme.pad * 3 / 4;
-                Eyebrow { text: "AUTOMATION"; }
-                HorizontalLayout {
-                    spacing: Theme.pad * 3 / 2;
-                    Heading {
-                        text: "Rules";
-                        font-size: Theme.subject-size;
-                        letter-spacing: -0.6px;
-                    }
-                    VerticalLayout {
-                        alignment: end;
-                        padding-bottom: Theme.pad * 3 / 4;
-                        Text {
-                            text: root.counts;
-                            color: Theme.pane.muted;
-                        }
-                    }
+            if root.sheet == Sheet.rules: HorizontalLayout {
+                spacing: Theme.pad * 3 / 2;
+                Heading {
+                    text: "Rules";
+                    font-size: Theme.title-size;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.counts;
+                    color: Theme.pane.muted;
+                    vertical-alignment: center;
                 }
             }
             Rectangle { horizontal-stretch: 1; }
@@ -602,10 +563,10 @@ export component RulesPane inherits Rectangle {
                 spacing: Theme.pad;
                 // Narrows the proposals and the table to the rules with every word typed in what a row shows.
                 VerticalLayout {
-                    alignment: end;
+                    alignment: center;
                     LineEdit {
                         width: 10 * Theme.row;
-                        height: Theme.control;
+                        height: Theme.control + Theme.pad / 2;
                         placeholder-text: "Filter rules";
                         accessible-label: "Filter rules";
                         edited(text) => { root.filter(text); }
@@ -624,7 +585,7 @@ export component RulesPane inherits Rectangle {
                     alignment: end;
                     TextButton {
                         text: "New rule";
-                        primary: true;
+                        framed: true;
                         palette: Theme.pane;
                         clicked => { root.new-rule(); }
                     }
@@ -714,10 +675,9 @@ export component RulesPane inherits Rectangle {
                         }
                         Text {
                             width: Columns.switch;
-                            text: "ON";
-                            font-size: Theme.caps-size;
+                            text: "On";
+                            font-size: Theme.small-size;
                             font-weight: 600;
-                            letter-spacing: Theme.caps-size * 0.12;
                             color: Theme.pane.muted;
                             vertical-alignment: center;
                         }
@@ -764,7 +724,7 @@ export component RulesPane inherits Rectangle {
                         enabled: root.rules-reorderable;
                         allow-move: true;
                         data: root.rule-drag-data(i);
-                        drag-image: root.rule-drag-image(rule.label, Theme.frame.highlight, Theme.frame.background);
+                        drag-image: root.rule-drag-image(rule.label, Theme.ink.highlight, Theme.ink.background);
                         drag-image-offset-x: -Theme.pad / 1px * 2;
                         drag-image-offset-y: -Theme.pad / 1px;
                         TouchArea {
@@ -898,7 +858,7 @@ export component RulesPane inherits Rectangle {
                     if drop.has-drag && drop.current-action != DragAction.none: Rectangle {
                         y: row.drop-below ? parent.height - 1px : -1px;
                         height: 2px;
-                        background: Theme.frame.highlight;
+                        background: Theme.pane.highlight;
                     }
                 }
                 Note { text: "Rules run in the order of #, top to bottom in rules.toml, on every sync, only on mail that arrives after they are enabled. Sorted by #, drag a row to change the order."; }

@@ -1,10 +1,9 @@
 // The composer: a reply or forward above the original in the reader pane, or new mail in `ComposeWindow`. `compose.rs`
 // holds and words what it shows.
-import { CheckBox, Palette as StdPalette, ScrollView, TextEdit } from "std-widgets.slint";
+import { CheckBox, Palette as StdPalette, ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { Hairline, IconButton, Note, Switch, TextButton } from "common.slint";
+import { Hairline, Heading, IconButton, Note, Switch, TextButton } from "common.slint";
 import { AttachmentData } from "body.slint";
-import { Choice, Field } from "rule_editor.slint";
 import { Backdrop, Dialog, Linger, Scrim } from "dialogs.slint";
 
 // The field an error is about, under which it shows; the same names as `compose::Field`.
@@ -53,12 +52,245 @@ component Error inherits Text {
     wrap: word-wrap;
 }
 
-// A field's label, then the field; its error, when it names this field, under it.
+// The right-click menu of a text field, over `input`'s own actions.
+component EditMenu inherits ContextMenuArea {
+    in property <bool> read-only;
+    in property <bool> has-selection;
+    callback undo();
+    callback redo();
+    callback cut();
+    callback copy();
+    callback paste();
+    callback select-all();
+    Menu {
+        if !root.read-only: MenuItem {
+            title: "Undo";
+            activated => { root.undo(); }
+        }
+        if !root.read-only: MenuItem {
+            title: "Redo";
+            activated => { root.redo(); }
+        }
+        if !root.read-only: MenuSeparator { }
+        if !root.read-only: MenuItem {
+            title: "Cut";
+            enabled: root.has-selection;
+            activated => { root.cut(); }
+        }
+        MenuItem {
+            title: "Copy";
+            enabled: root.has-selection;
+            activated => { root.copy(); }
+        }
+        if !root.read-only: MenuItem {
+            title: "Paste";
+            activated => { root.paste(); }
+        }
+        MenuItem {
+            title: "Select all";
+            activated => { root.select-all(); }
+        }
+    }
+    @children
+}
+
+/* A line of text without a box, for a `Row`, which draws the hairline under it: std-widgets' LineEdit cannot lose its
+border and blue focus line.
+
+Like `Field` in the rule editor, it shows `value`, put right by hand when it changes from outside, and reports edits. */
+component PlainField {
+    in property <string> value;
+    in property <bool> read-only;
+    out property <bool> has-focus: input.has-focus;
+    callback value-edited(string);
+    callback key-pressed(KeyEvent) -> EventResult;
+    key-pressed(event) => { reject }
+    // How far a text wider than the field is scrolled, so the cursor stays in view.
+    property <length> scrolled;
+    height: Theme.action;
+    min-width: 10 * Theme.pad;
+    horizontal-stretch: 1;
+    forward-focus: input;
+    accessible-role: text-input;
+    accessible-value: input.text;
+    accessible-read-only: root.read-only;
+    accessible-action-set-value(text) => {
+        input.text = text;
+        root.value-edited(text);
+    }
+    changed value => {
+        if (input.text != root.value) {
+            input.text = root.value;
+        }
+    }
+    Rectangle {
+        clip: true;
+        EditMenu {
+            read-only: root.read-only;
+            has-selection: input.has-selection;
+            undo => { input.undo(); }
+            redo => { input.redo(); }
+            cut => { input.cut(); }
+            copy => { input.copy(); }
+            paste => { input.paste(); }
+            select-all => { input.select-all(); }
+            input := TextInput {
+                x: min(0px, max(parent.width - self.width - self.text-cursor-width, root.scrolled));
+                width: max(parent.width - self.text-cursor-width, self.preferred-width);
+                height: 100%;
+                accessible-role: none;
+                text: root.value;
+                read-only: root.read-only;
+                color: Theme.pane.text;
+                selection-background-color: Theme.pane.selected;
+                selection-foreground-color: Theme.pane.on-accent;
+                vertical-alignment: center;
+                cursor-position-changed(at) => {
+                    if (at.x + root.scrolled < 0) {
+                        root.scrolled = -at.x;
+                    } else if (at.x + root.scrolled > parent.width - self.text-cursor-width) {
+                        root.scrolled = parent.width - self.text-cursor-width - at.x;
+                    }
+                }
+                edited => { root.value-edited(self.text); }
+                key-pressed(event) => { root.key-pressed(event) }
+            }
+        }
+    }
+}
+
+// The message's text, without a box: it scrolls with the cursor and has the reader's line height, neither of which
+// std-widgets' TextEdit can be given without its border.
+component PlainText {
+    in-out property <string> text <=> input.text;
+    in property <bool> read-only;
+    callback edited(string);
+    // A line's height, which the cursor's position is the top of.
+    property <length> line: Theme.reading-size * 3 / 2;
+    vertical-stretch: 1;
+    horizontal-stretch: 1;
+    min-height: 3 * Theme.row;
+    forward-focus: input;
+    accessible-role: text-input;
+    accessible-value: root.text;
+    accessible-read-only: root.read-only;
+    accessible-action-set-value(text) => {
+        root.text = text;
+        root.edited(text);
+    }
+    EditMenu {
+        read-only: root.read-only;
+        has-selection: input.has-selection;
+        undo => { input.undo(); }
+        redo => { input.redo(); }
+        cut => { input.cut(); }
+        copy => { input.copy(); }
+        paste => { input.paste(); }
+        select-all => { input.select-all(); }
+        scroll := ScrollView {
+            content-width: self.visible-width;
+            content-height: max(self.visible-height, input.preferred-height);
+            input := TextInput {
+                width: scroll.visible-width;
+                height: scroll.content-height;
+                accessible-role: none;
+                read-only: root.read-only;
+                single-line: false;
+                wrap: word-wrap;
+                line-height-factor: 1.2;
+                font-size: Theme.reading-size;
+                color: Theme.pane.text;
+                selection-background-color: Theme.pane.selected;
+                selection-foreground-color: Theme.pane.on-accent;
+                page-height: scroll.visible-height;
+                edited => { root.edited(self.text); }
+                cursor-position-changed(at) => {
+                    if (at.y + scroll.content-y < 0) {
+                        scroll.content-y = -at.y;
+                    } else if (at.y + scroll.content-y > scroll.visible-height - root.line) {
+                        scroll.content-y = min(0px, scroll.visible-height - root.line - at.y);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// From's choices as a menu under the chosen one; Space, Enter and Down open it.
+component PlainChoice {
+    in property <[string]> model;
+    in property <int> index;
+    in property <string> icon;
+    in property <bool> enabled: true;
+    callback index-chosen(int);
+    height: Theme.action;
+    horizontal-stretch: 1;
+    forward-focus: keys;
+    accessible-role: combobox;
+    accessible-value: root.model[root.index];
+    accessible-enabled: root.enabled;
+    accessible-action-expand => { self.open(); }
+    accessible-action-default => { self.open(); }
+    function open() {
+        if (root.enabled) {
+            menu.show({ x: 0, y: root.height });
+        }
+    }
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.modifiers.control || event.modifiers.alt || event.modifiers.meta || (event.text != " " && event.text != Key.Return && event.text != Key.DownArrow)) {
+                return reject;
+            }
+            root.open();
+            accept
+        }
+        menu := ContextMenuArea {
+            enabled: root.enabled;
+            Menu {
+                for choice[i] in root.model: MenuItem {
+                    title: choice;
+                    checkable: true;
+                    checked: i == root.index;
+                    activated => { root.index-chosen(i); }
+                }
+            }
+            TouchArea {
+                enabled: root.enabled;
+                mouse-cursor: pointer;
+                clicked => {
+                    keys.focus();
+                    root.open();
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: Theme.pad;
+            Text {
+                accessible-role: none;
+                horizontal-stretch: 1;
+                text: root.model[root.index];
+                color: Theme.pane.text;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+            Text {
+                accessible-role: none;
+                text: root.icon;
+                font-family: Theme.icon-font;
+                font-size: Theme.small-size;
+                color: keys.has-focus ? Theme.pane.accent : Theme.pane.muted;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+// A field's label, then the field, on a hairline; its error, when it names this field, under it.
 component Row inherits VerticalLayout {
     in property <string> label;
     in property <bool> failed;
     in property <string> error;
-    spacing: Theme.pad / 2;
     HorizontalLayout {
         spacing: Theme.pad;
         Text {
@@ -70,15 +302,23 @@ component Row inherits VerticalLayout {
         }
         @children
     }
-    if root.failed: Error {
-        accessible-label: root.label + ": " + root.error;
-        text: root.error;
+    Rectangle {
+        height: 1px;
+        background: root.failed ? Theme.pane.error : Theme.pane.border;
+    }
+    if root.failed: VerticalLayout {
+        padding-top: Theme.pad / 2;
+        padding-bottom: Theme.pad / 2;
+        Error {
+            accessible-label: root.label + ": " + root.error;
+            text: root.error;
+        }
     }
 }
 
 // An address field. While its completions show, Up and Down move through them, Enter or Tab takes one and Esc closes
 // them; leaving the field closes them too. It says where it is, so the completions show under it.
-component AddressField inherits Field {
+component AddressField inherits PlainField {
     in property <bool> completing;
     in property <int> chosen;
     callback step(int);
@@ -154,7 +394,14 @@ export global ComposeState {
 }
 
 export component Composer inherits Rectangle {
+    in property <string> title;
     in property <string> remove-icon;
+    in property <string> choice-icon;
+    in property <string> send-icon;
+    in property <string> attach-icon;
+
+    // As the reader's margin: wide while there is room.
+    property <length> margin: root.width > 80 * Theme.pad ? 2 * Theme.inset : Theme.inset;
 
     // Under the field being completed, relative to the composer.
     property <length> completion-x;
@@ -191,68 +438,70 @@ export component Composer inherits Rectangle {
         }
 
         VerticalLayout {
-            padding: Theme.inset;
-            padding-bottom: Theme.pad;
-            spacing: Theme.pad;
+            padding: Theme.pad * 3 / 2;
+            padding-left: root.margin;
+            padding-right: root.margin;
 
+            // What it is, and what puts it aside; sending it is at the foot, where the text ends.
             HorizontalLayout {
-                spacing: Theme.pad;
-                TextButton {
-                    text: "Send";
-                    primary: true;
-                    palette: Theme.pane;
-                    enabled: ComposeState.can-send;
-                    hint: ComposeState.send-hint;
-                    disabled-hint: ComposeState.data.sending ? "Sending…" : ComposeState.data.saving ? "Saving the draft…" : "Loading the message…";
-                    clicked => { ComposeState.send(); }
+                height: Theme.control + Theme.pad / 2;
+                spacing: Theme.pad / 2;
+                Heading {
+                    text: root.title;
+                    vertical-alignment: center;
                 }
-                TextButton {
-                    text: "Save draft";
-                    framed: true;
-                    palette: Theme.pane;
-                    enabled: ComposeState.can-save;
-                    hint: ComposeState.save-hint;
-                    clicked => { ComposeState.save-draft(); }
+                if ComposeState.data.loading: Note {
+                    text: "Loading the message…";
+                    vertical-alignment: center;
                 }
-                TextButton {
-                    text: "Close";
-                    framed: true;
-                    palette: Theme.pane;
-                    enabled: !ComposeState.data.sending;
-                    clicked => { ComposeState.close(); }
-                }
+                Rectangle { horizontal-stretch: 1; }
                 VerticalLayout {
                     alignment: center;
                     TextButton {
                         text: "Discard";
                         palette: Theme.pane;
+                        text-color: Theme.pane.muted;
                         enabled: !ComposeState.data.sending;
                         clicked => { ComposeState.discard(); }
                     }
                 }
-                Rectangle { horizontal-stretch: 1; }
-                if ComposeState.data.loading: Note {
-                    text: "Loading the message…";
-                    vertical-alignment: center;
+                VerticalLayout {
+                    alignment: center;
+                    TextButton {
+                        text: "Save draft";
+                        palette: Theme.pane;
+                        enabled: ComposeState.can-save;
+                        hint: ComposeState.save-hint;
+                        clicked => { ComposeState.save-draft(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: root.remove-icon;
+                        name: "Close";
+                        hint: "Close · Esc";
+                        palette: Theme.pane;
+                        enabled: !ComposeState.data.sending;
+                        clicked => { ComposeState.close(); }
+                    }
                 }
             }
-            if ComposeState.data.error-at == ComposeSpot.send: Error { text: ComposeState.data.error; }
             if ComposeState.data.error-at == ComposeSpot.note: Note { text: ComposeState.data.error; }
 
             Row {
                 label: "From";
                 failed: ComposeState.data.error-at == ComposeSpot.from;
                 error: ComposeState.data.error;
-                if ComposeState.data.from-index >= 0: Choice {
-                    horizontal-stretch: 1;
+                if ComposeState.data.from-index >= 0: PlainChoice {
+                    icon: root.choice-icon;
                     accessible-label: "From";
                     model: ComposeState.from-choices;
                     index: ComposeState.data.from-index;
                     enabled: !ComposeState.fixed;
                     index-chosen(i) => { ComposeState.from-chosen(i); }
                 }
-                if ComposeState.data.from-index < 0: Field {
-                    horizontal-stretch: 1;
+                if ComposeState.data.from-index < 0: PlainField {
                     accessible-label: "From";
                     read-only: ComposeState.fixed;
                     value: ComposeState.data.from;
@@ -264,7 +513,6 @@ export component Composer inherits Rectangle {
                 failed: ComposeState.data.error-at == ComposeSpot.to;
                 error: ComposeState.data.error;
                 to := AddressField {
-                    horizontal-stretch: 1;
                     accessible-label: "To";
                     read-only: ComposeState.fixed;
                     value: ComposeState.data.to;
@@ -280,11 +528,15 @@ export component Composer inherits Rectangle {
                         root.completion-width = width;
                     }
                 }
-                if !ComposeState.data.show-cc-bcc: TextButton {
-                    text: "Cc Bcc";
-                    palette: Theme.pane;
-                    hint: "Add Cc and Bcc";
-                    clicked => { ComposeState.show-cc-bcc(); }
+                if !ComposeState.data.show-cc-bcc: VerticalLayout {
+                    alignment: center;
+                    TextButton {
+                        text: "Cc Bcc";
+                        palette: Theme.pane;
+                        text-color: Theme.pane.muted;
+                        hint: "Add Cc and Bcc";
+                        clicked => { ComposeState.show-cc-bcc(); }
+                    }
                 }
             }
             if ComposeState.data.show-cc-bcc: Row {
@@ -292,7 +544,6 @@ export component Composer inherits Rectangle {
                 failed: ComposeState.data.error-at == ComposeSpot.cc;
                 error: ComposeState.data.error;
                 AddressField {
-                    horizontal-stretch: 1;
                     accessible-label: "Cc";
                     read-only: ComposeState.fixed;
                     value: ComposeState.data.cc;
@@ -314,7 +565,6 @@ export component Composer inherits Rectangle {
                 failed: ComposeState.data.error-at == ComposeSpot.bcc;
                 error: ComposeState.data.error;
                 AddressField {
-                    horizontal-stretch: 1;
                     accessible-label: "Bcc";
                     read-only: ComposeState.fixed;
                     value: ComposeState.data.bcc;
@@ -335,8 +585,7 @@ export component Composer inherits Rectangle {
                 label: "Subject";
                 failed: ComposeState.data.error-at == ComposeSpot.subject;
                 error: ComposeState.data.error;
-                Field {
-                    horizontal-stretch: 1;
+                PlainField {
                     accessible-label: "Subject";
                     read-only: ComposeState.fixed;
                     value: ComposeState.data.subject;
@@ -344,26 +593,38 @@ export component Composer inherits Rectangle {
                 }
             }
 
-            body := TextEdit {
-                vertical-stretch: 1;
-                min-height: 3 * Theme.row;
-                wrap: word-wrap;
+            Rectangle { height: Theme.pad * 3 / 2; }
+            body := PlainText {
                 accessible-label: "Your text";
                 read-only: ComposeState.fixed;
                 text: root.text;
                 edited(text) => { ComposeState.edited(ComposeField.text, text); }
             }
 
+            Rectangle { height: Theme.pad; }
             HorizontalLayout {
                 spacing: Theme.pad;
                 TextButton {
+                    text: "Send";
+                    icon: root.send-icon;
+                    primary: true;
+                    palette: Theme.pane;
+                    text-color: Theme.on-brand;
+                    enabled: ComposeState.can-send;
+                    hint: ComposeState.send-hint;
+                    disabled-hint: ComposeState.data.sending ? "Sending…" : ComposeState.data.saving ? "Saving the draft…" : "Loading the message…";
+                    clicked => { ComposeState.send(); }
+                }
+                TextButton {
                     text: "Attach…";
+                    icon: root.attach-icon;
                     framed: true;
                     palette: Theme.pane;
                     enabled: !ComposeState.data.sending;
                     clicked => { ComposeState.attach(); }
                 }
                 for file[i] in ComposeState.files: HorizontalLayout {
+                    padding-left: Theme.pad / 2;
                     spacing: Theme.pad / 2;
                     Text {
                         text: file.name + " (" + file.size + ")";
@@ -386,9 +647,13 @@ export component Composer inherits Rectangle {
                 }
                 Rectangle { horizontal-stretch: 1; }
             }
-            if ComposeState.data.error-at == ComposeSpot.attachments: Error { text: ComposeState.data.error; }
+            if ComposeState.data.error-at == ComposeSpot.attachments || ComposeState.data.error-at == ComposeSpot.send: VerticalLayout {
+                padding-top: Theme.pad / 2;
+                Error { text: ComposeState.data.error; }
+            }
 
             if ComposeState.data.forward: HorizontalLayout {
+                padding-top: Theme.pad;
                 spacing: Theme.inset;
                 for part[i] in ComposeState.parts: CheckBox {
                     text: part.name + " (" + part.size + ")";
@@ -509,6 +774,9 @@ export component LeaveComposeDialog {
 // answers its question with Cancel; Ctrl+N (Cmd+N) opens another.
 export component ComposeWindow inherits Window {
     in property <string> close-icon;
+    in property <string> choice-icon;
+    in property <string> send-icon;
+    in property <string> attach-icon;
     callback new-mail();
 
     property <bool> dark: Theme.dark;
@@ -540,7 +808,11 @@ export component ComposeWindow inherits Window {
             return accept;
         }
         Composer {
+            title: "New message";
             remove-icon: root.close-icon;
+            choice-icon: root.choice-icon;
+            send-icon: root.send-icon;
+            attach-icon: root.attach-icon;
         }
     }
 

@@ -58,6 +58,9 @@ pub(crate) fn init(window: &MailWindow) {
     window.set_close_icon(icons::CLOSE.into());
     window.set_search_icon(icons::SEARCH.into());
     window.set_filter_icon(icons::FILTER.into());
+    window.set_choice_icon(icons::CARET_DOWN.into());
+    window.set_send_icon(icons::SENT.into());
+    window.set_attach_icon(icons::PAPERCLIP.into());
     window.set_inbox_icon(icons::INBOX.into());
     window.set_envelope_icon(icons::MARK_UNREAD.into());
     window.set_rule_icon(icons::RULES.into());
@@ -73,6 +76,7 @@ pub(crate) fn init(window: &MailWindow) {
     window.set_search_hint(toolbar::SEARCH_HINT.into());
     window.set_new_mail_icon(icons::NEW_MAIL.into());
     window.set_new_mail_hint(toolbar::new_mail_hint().into());
+    window.set_new_mail_key(toolbar::new_mail_key().into());
     window.set_sync_hint(status::sync_key().into());
     window.set_version(format!("v{}", status::VERSION).into());
     window.set_description(env!("CARGO_PKG_DESCRIPTION").into());
@@ -749,6 +753,9 @@ pub(crate) fn present_new_mail(app: &App, id: u64, window: &ComposeWindow) {
 /// (Cmd+N) opens another.
 pub(crate) fn connect_new_mail(window: &ComposeWindow, id: u64, on: fn(Ask) -> bool) {
     window.set_close_icon(icons::CLOSE.into());
+    window.set_choice_icon(icons::CARET_DOWN.into());
+    window.set_send_icon(icons::SENT.into());
+    window.set_attach_icon(icons::PAPERCLIP.into());
     connect_composer(
         &window.global::<ComposeState>(),
         ComposeTarget::Window(id),
@@ -2122,7 +2129,7 @@ fn folder_item(entry: &Entry) -> FolderItem {
             kind: FolderKind::Account,
             menu_head: model(choices(&entry.menu()[0])),
             menu_tail: model(choices(&entry.menu()[1])),
-            label: name.to_uppercase().into(),
+            label: name.into(),
             name: name.into(),
             tint: i32::try_from(*tint).unwrap_or_default(),
             busy: *busy,

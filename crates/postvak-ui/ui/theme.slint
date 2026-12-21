@@ -1,5 +1,6 @@
-// Inkt: per mode a pane palette and an ink-blue chrome palette (toolbar, folders, status bar) around it, the
-// grid every size comes from (`theme.rs` has the sizes Rust needs; a test keeps them equal), and the bundled fonts.
+// Inkt: per mode a pane palette and a frame palette (menu bar, folders, sync line) around it, paper in light mode and
+// near-black ink in dark, the ink that marks the selected row, the grid every size comes from (`theme.rs` has the
+// sizes Rust needs; a test keeps them equal), and the bundled fonts.
 import "../assets/fonts/BricolageGrotesque-SemiBold.ttf";
 import "../assets/fonts/HankenGrotesk-Medium.ttf";
 import "../assets/fonts/HankenGrotesk-SemiBold.ttf";
@@ -48,8 +49,20 @@ export global Theme {
     out property <bool> dark: preference == ThemePreference.dark || (preference == ThemePreference.system && desktop-dark);
     // The panes.
     out property <Palette> pane: dark ? night : paper;
-    // The ink chrome around them: toolbar, folders, status bar.
+    // The frame around them: menu bar, folders, sync line.
     out property <Palette> frame: dark ? frame-night : frame-day;
+    // Ink blue in both modes: toasts, a proposal's TOML and the pill beside a drag.
+    out property <Palette> ink: dark ? frame-night : ink-day;
+    // The selected row or folder while its pane has the keyboard: solid ink. It is `selected`, a tint, while another
+    // pane does.
+    out property <color> cursor: dark ? #37486f : #1c2436;
+    out property <color> on-cursor: #f8f4ec;
+    out property <color> on-cursor-muted: dark ? #cdd3e4 : #b9bfd0;
+    out property <color> cursor-mark: #f59a7c;
+    // A switch that is on.
+    out property <color> switch-on: dark ? #8ea3d6 : #1c2436;
+    // Behind the line that says a proposal waits.
+    out property <color> notice: dark ? #2e221f : #fbe9e1;
 
     out property <length> control: 28px;
     // The message actions, the list's filter button and the search field: a little larger than `control`.
@@ -57,10 +70,10 @@ export global Theme {
     out property <length> top-bar: 40px;
     out property <length> row: 24px;
     // A folder in the folder pane.
-    out property <length> folder-row: row + pad;
-    // A message in the list: the sender and date, the subject and the body's start, a line of 20 each, 10 above and
-    // below.
-    out property <length> list-row: 10 * pad;
+    out property <length> folder-row: row + pad / 2;
+    // A message in the list: the sender and date, then the subject and the body's start, a line of 20 each, 10 above
+    // and below.
+    out property <length> list-row: 15 * pad / 2;
     // A heading strip above a list row: a date group, or "Close matches" in a search.
     out property <length> section: 4 * pad;
     out property <length> pad: 8px;
@@ -92,10 +105,8 @@ export global Theme {
     out property <color> brand-glow: #e8562f66;
     // The website's peach: the glyph of an empty pane.
     out property <color> brand-soft: #f3b39d;
-    // The brand's glow behind the top of the folder pane.
-    out property <color> frame-glow: dark ? #e8562f24 : #e8562f2e;
-    // The dot before each account's heading, in turn: the website's code colours, which read on both frames.
-    out property <[color]> account-dots: [#9fb6e6, #e6b85c, #9ccb8f, #f3b39d];
+    // The dot before each account's heading, in turn: the website's code colours, darkened on the paper frame.
+    out property <[color]> account-dots: dark ? [#9fb6e6, #e6b85c, #9ccb8f, #f3b39d] : [#4a68b0, #b27a10, #4f7f2b, #b83d1c];
     // Whether the desktop asks for less motion (`motion.rs`): every duration below is then 0, and the pulses hold
     // still.
     in property <bool> reduce-motion;
@@ -117,22 +128,21 @@ export global Theme {
     out property <length> small-size: 12px;
     // The reader's actions, pills and rule strip: between the secondary labels and the interface.
     out property <length> compact-size: 12.5px;
-    // A proposal card's title, and its dry run's count.
-    out property <length> card-title-size: 21px;
-    out property <length> count-size: 40px;
+    // What a proposal does, in a sentence, and its dry run's count.
+    out property <length> sentence-size: 17px;
+    out property <length> count-size: 32px;
     out property <length> text-size: 13px;
     out property <length> reading-size: 15px;
     out property <length> heading-size: 19px;
     out property <length> title-size: 22px;
-    out property <length> subject-size: 30px;
+    out property <length> subject-size: 26px;
     // An empty pane's heading and the line under it.
     out property <length> empty-size: 24px;
     out property <length> lede-size: 14px;
-    // The wordmark beside the app icon, and the small capitals of an account heading.
-    out property <length> wordmark-size: 20px;
+    // Counts in pills.
     out property <length> caps-size: 11px;
     out property <string> text-font: "Hanken Grotesk";
-    // Headings and the wordmark; only its SemiBold is bundled.
+    // Headings; only its SemiBold is bundled.
     out property <string> heading-font: "Bricolage Grotesque";
     out property <string> mono-font: "Spline Sans Mono";
     out property <string> icon-font: "Phosphor";
@@ -143,19 +153,19 @@ export global Theme {
     out property <Palette> paper: {
         accent: #b83d1c,
         added: #e6eedb,
-        background: #faf7f1,
-        border: #dcd6c9,
+        background: #fffdf9,
+        border: #e5dfd2,
         error: #a8202e,
-        faint: #fffdf9,
+        faint: #ffffff,
         heading: #1c2436,
-        highlight: #b83d1c,
-        hover: #ebe5d9,
+        highlight: #c4441f,
+        hover: #f1ebdf,
         muted: #646574,
         on-accent: #1c2436,
-        panel: #f3eee4,
-        pressed: #dcd6c9,
+        panel: #faf7f1,
+        pressed: #e5dfd2,
         secondary: #4d5063,
-        selected: #dfe1ea,
+        selected: #e6e6ea,
         strong: #0a0e1b,
         success: #3d6420,
         text: #1c2436,
@@ -164,26 +174,47 @@ export global Theme {
     out property <Palette> night: {
         accent: #f3b39d,
         added: #18241a,
-        background: #16181f,
+        background: #1b1e27,
         border: #2b3042,
         error: #f08a8a,
         // Lifted above `background`, as the website's dark cards are.
-        faint: #1d2029,
+        faint: #242835,
         heading: #f3eee4,
         highlight: #f08a68,
-        hover: #20242f,
+        hover: #242835,
         muted: #9b9aa4,
         on-accent: #f3eee4,
-        panel: #1d2029,
+        panel: #16181f,
         pressed: #2b3042,
         secondary: #c3c4cf,
-        selected: #2b3650,
+        selected: #2a3246,
         strong: #ffffff,
         success: #a9c98a,
         text: #e9e5dc,
         warning: #e6b85c,
     };
     out property <Palette> frame-day: {
+        accent: #a93a1a,
+        added: #dfe6cf,
+        background: #efe9dc,
+        border: #dcd4c2,
+        error: #a8202e,
+        faint: #fffdf9,
+        heading: #1c2436,
+        highlight: #b2391a,
+        hover: #e6dfcf,
+        muted: #5e5d67,
+        on-accent: #1c2436,
+        panel: #efe9dc,
+        pressed: #d5ccb8,
+        secondary: #45485a,
+        selected: #dfd7c5,
+        strong: #0a0e1b,
+        success: #3d6420,
+        text: #1c2436,
+        warning: #7a4f00,
+    };
+    out property <Palette> ink-day: {
         accent: #f08a68,
         added: #18241a,
         background: #1c2436,

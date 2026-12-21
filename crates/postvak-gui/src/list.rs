@@ -1222,6 +1222,8 @@ mod tests {
         fx.add("work", message("INBOX", 1, "read"));
         fx.add("work", unread("INBOX", 2, "new"));
         let (open, _wires) = fx.window();
+        open.window().set_list_width(MIN_WIDTH);
+        open.tick();
         assert!(open.find("Clear filter").is_empty(), "All needs no chip");
         assert!(open.find("Unread").is_empty(), "the menu is closed");
         open.click("Filter messages");
@@ -1239,6 +1241,24 @@ mod tests {
         open.click("Clear filter");
         assert_eq!(open.with(|live| live.app.filter), Filter::default());
         assert!(open.find("Clear filter").is_empty());
+    }
+
+    #[test]
+    fn a_wide_list_shows_its_filters_as_tabs() {
+        let fx = Fixture::new(&["work"]);
+        fx.add("work", message("INBOX", 1, "read"));
+        fx.add("work", unread("INBOX", 2, "new"));
+        let (open, _wires) = fx.window();
+        assert!(open.find("Filter messages").is_empty(), "no funnel");
+        let chosen = |label: &str| open.get(label).accessible_item_selected();
+        assert_eq!(chosen("All"), Some(true));
+        open.click("Unread");
+        assert_eq!(open.with(|live| live.app.filter), FILTERS[1].1);
+        assert_eq!(open.with(|live| live.app.list.rows.len()), 1);
+        assert_eq!(chosen("Unread"), Some(true));
+        assert!(open.find("Clear filter").is_empty(), "the tab says it");
+        open.click("All");
+        assert_eq!(open.with(|live| live.app.filter), Filter::default());
     }
 
     const PROPOSAL: &str = "[[rules]]\nname = \"codes\"\nenabled = false\nproposed_by = \"mcp:claude-desktop\"\nmatch.subject = { contains = \"code\" }\nactions = { delete = true }\n";
@@ -1366,7 +1386,7 @@ mod tests {
         assert_eq!(row.clip, crate::icons::PAPERCLIP);
         assert_eq!(row.preview, "See the numbers attached.");
         let date = open.with(|live| live.app.list.rows[0].date);
-        let group = date_section(date, &chrono::Local::now()).to_uppercase();
+        let group = date_section(date, &chrono::Local::now());
         assert_eq!(row.section, group.as_str());
     }
 

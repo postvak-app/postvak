@@ -318,93 +318,6 @@ component HeaderLine inherits HorizontalLayout {
     }
 }
 
-// One message action in an `ActionGroup`: its glyph, and its label when `labelled`.
-component GroupButton inherits Rectangle {
-    in property <ToolButton> tool;
-    in property <bool> labelled;
-    in property <bool> enabled;
-    // The first in its group, with no hairline before it.
-    in property <bool> first;
-    callback clicked();
-    background: root.enabled && touch.pressed ? Theme.pane.pressed : transparent;
-    accessible-role: button;
-    accessible-label: root.tool.name;
-    accessible-description: root.tool.hint;
-    accessible-enabled: root.enabled;
-    accessible-action-default => {
-        if (root.enabled) {
-            root.clicked();
-        }
-    }
-    HoverFill {
-        visible: root.enabled && !touch.pressed;
-        border-radius: 0;
-        hovered: touch.has-hover;
-        fill: Theme.pane.hover;
-    }
-    touch := TouchArea {
-        clicked => {
-            if (root.enabled) {
-                root.clicked();
-            }
-        }
-        Tooltip { text: @markdown("\{root.tool.hint}"); }
-    }
-    HorizontalLayout {
-        padding-left: Theme.pad * 3 / 2;
-        padding-right: self.padding-left;
-        spacing: Theme.pad * 3 / 4;
-        opacity: root.enabled ? 1 : 0.4;
-        Text {
-            accessible-role: none;
-            text: root.tool.icon;
-            font-family: Theme.icon-font;
-            font-size: Theme.icon;
-            color: Theme.pane.text;
-            vertical-alignment: center;
-        }
-        if root.labelled: Text {
-            accessible-role: none;
-            text: root.tool.label;
-            font-size: Theme.compact-size;
-            color: Theme.pane.text;
-            vertical-alignment: center;
-        }
-    }
-    // Over the button's left edge rather than beside it, so the hairlines add no width.
-    if !root.first: Rectangle {
-        x: 0;
-        width: 1px;
-        background: Theme.pane.border;
-    }
-}
-
-// Message actions that belong together, in one outlined group with a hairline between them; `clicked` gets the index.
-component ActionGroup inherits Rectangle {
-    in property <[ToolButton]> buttons;
-    in property <bool> labelled;
-    in property <bool> enabled;
-    callback clicked(int);
-    width: buttons-row.preferred-width;
-    height: Theme.control + Theme.pad / 2;
-    border-radius: Theme.pad;
-    border-width: 1px;
-    border-color: Theme.pane.border;
-    background: Theme.pane.panel;
-    clip: true;
-    buttons-row := HorizontalLayout {
-        for button[i] in root.buttons: HorizontalLayout {
-            GroupButton {
-                first: i == 0;
-                tool: button;
-                labelled: root.labelled;
-                enabled: root.enabled;
-                clicked => { root.clicked(i); }
-            }
-        }
-    }
-}
-
 // An attachment as a chip: its glyph, name and size, and a button that saves it; Save as… is on its right-click menu.
 component AttachmentChip inherits Rectangle {
     in property <AttachmentData> attachment;
@@ -416,10 +329,8 @@ component AttachmentChip inherits Rectangle {
     callback save-as();
     property <string> label: root.attachment.name + " (" + root.attachment.size + ")";
     height: Theme.action;
-    border-radius: Theme.radius;
-    border-width: 1px;
-    border-color: Theme.pane.border;
-    background: Theme.pane.faint;
+    border-radius: Theme.pad;
+    background: Theme.pane.hover;
     ContextMenuArea {
         Menu {
             MenuItem {
@@ -450,12 +361,14 @@ component AttachmentChip inherits Rectangle {
             accessible-role: text;
             accessible-label: root.label;
             text: root.attachment.name;
+            font-weight: 600;
             color: Theme.pane.text;
             vertical-alignment: center;
         }
         Text {
             accessible-role: none;
             text: root.attachment.size;
+            font-size: Theme.small-size;
             color: Theme.pane.muted;
             vertical-alignment: center;
         }
@@ -475,11 +388,13 @@ component AttachmentChip inherits Rectangle {
     }
 }
 
-// Reply and the More menu: what else can be done with the shown message.
+// A rule from the sender, the More menu and Reply, last so it ends at the text's edge.
 component ReplyAndMore inherits HorizontalLayout {
     in property <BodyInfo> info;
     in property <string> more-icon;
     in property <string> reply-icon;
+    in property <string> rule-icon;
+    callback rule-from();
     callback reply();
     callback reply-all();
     callback reply-list();
@@ -490,44 +405,16 @@ component ReplyAndMore inherits HorizontalLayout {
     callback unsubscribe();
     callback save-eml();
     callback open-source();
-    spacing: Theme.pad;
-    if root.info.edit-draft: VerticalLayout {
+    spacing: Theme.pad / 4;
+    if root.info.address != "": VerticalLayout {
         alignment: center;
-        TextButton {
-            text: "Edit draft";
-            hint: "Edit draft · Enter";
-            framed: true;
-            compact: true;
+        IconButton {
+            icon: root.rule-icon;
+            name: "Rule from sender";
+            hint: "New rule for mail from this sender";
             palette: Theme.pane;
-            clicked => { root.edit-draft(); }
-        }
-    }
-    if root.info.reply: VerticalLayout {
-        alignment: center;
-        TextButton {
-            text: root.info.reply-all ? "Reply all" : "Reply";
-            icon: root.reply-icon;
-            hint: root.info.reply-all ? "Reply all · R" : "Reply · r";
-            framed: true;
-            compact: true;
-            palette: Theme.pane;
-            clicked => {
-                if root.info.reply-all {
-                    root.reply-all();
-                } else {
-                    root.reply();
-                }
-            }
-        }
-    }
-    if root.info.unsubscribe: VerticalLayout {
-        alignment: center;
-        TextButton {
-            text: "Unsubscribe";
-            framed: true;
-            compact: true;
-            palette: Theme.pane;
-            clicked => { root.unsubscribe(); }
+            size: Theme.control + Theme.pad / 2;
+            clicked => { root.rule-from(); }
         }
     }
     VerticalLayout {
@@ -585,9 +472,50 @@ component ReplyAndMore inherits HorizontalLayout {
                 hint: "More actions";
                 palette: Theme.pane;
                 size: parent.width;
-                glyph-size: Theme.large-icon;
                 // Slint cannot tell the menu's width: macOS opens it from the button's left edge and keeps it on screen, Slint's own menu is pushed back inside the window.
                 clicked => { more.show({ x: 0, y: self.height + Theme.pad / 2 }); }
+            }
+        }
+    }
+    Rectangle { width: Theme.pad / 2; }
+    if root.info.unsubscribe: VerticalLayout {
+        alignment: center;
+        padding-right: root.info.reply || root.info.edit-draft ? Theme.pad * 3 / 4 : 0px;
+        TextButton {
+            text: "Unsubscribe";
+            framed: true;
+            compact: true;
+            palette: Theme.pane;
+            clicked => { root.unsubscribe(); }
+        }
+    }
+    if root.info.edit-draft: VerticalLayout {
+        alignment: center;
+        TextButton {
+            text: "Edit draft";
+            hint: "Edit draft · Enter";
+            framed: true;
+            compact: true;
+            palette: Theme.pane;
+            clicked => { root.edit-draft(); }
+        }
+    }
+    if root.info.reply: VerticalLayout {
+        alignment: center;
+        padding-left: root.info.edit-draft ? Theme.pad * 3 / 4 : 0px;
+        TextButton {
+            text: root.info.reply-all ? "Reply all" : "Reply";
+            icon: root.reply-icon;
+            hint: root.info.reply-all ? "Reply all · R" : "Reply · r";
+            framed: true;
+            compact: true;
+            palette: Theme.pane;
+            clicked => {
+                if root.info.reply-all {
+                    root.reply-all();
+                } else {
+                    root.reply();
+                }
             }
         }
     }
@@ -695,51 +623,65 @@ export component BodyPane inherits Rectangle {
 
     // Wide margins while there is room for them.
     property <length> margin: root.width > 80 * Theme.pad ? 2 * Theme.inset : Theme.inset;
-    // Room for the moving actions' labels beside the marks, Reply and More on one line: the labels are measured, the
-    // glyphs, padding and the rest added.
-    property <bool> roomy: root.width - 2 * root.margin >= labels.preferred-width + 4 * (Theme.icon + Theme.pad * 15 / 4) + 2 * (Theme.icon + 3 * Theme.pad) + 21 * Theme.pad + root.unsubscribe-room;
     // The Unsubscribe button's width, while it shows.
     property <length> unsubscribe-room: (root.info.unsubscribe ? 14 * Theme.pad : 0px) + (root.info.edit-draft ? 13 * Theme.pad : 0px);
-    // Room for Reply and More beside the unlabelled actions.
-    property <bool> fits: root.width - 2 * root.margin >= 6 * (Theme.icon + 3 * Theme.pad) + 21 * Theme.pad + root.unsubscribe-room;
-    labels := Text {
-        visible: false;
-        accessible-role: none;
-        text: root.actions[0].label + root.actions[1].label + root.actions[2].label + root.actions[3].label;
-    }
+    // Room for Reply and its neighbours beside the message actions.
+    property <bool> fits: root.width - 2 * root.margin >= 6 * root.tool-size + 30 * Theme.pad + root.unsubscribe-room;
+    // Several messages are selected, with room for the actions' labels.
+    property <bool> labelled: root.several && root.width >= 64 * Theme.pad;
+    property <length> tool-size: Theme.control + Theme.pad / 2;
 
     if root.info.empty == "" || root.several: VerticalLayout {
         padding-left: root.margin;
         padding-right: root.margin;
-        padding-top: Theme.inset;
-        padding-bottom: Theme.inset;
+        padding-top: Theme.pad * 3 / 2;
         spacing: Theme.pad;
 
-        // The message actions in their groups, then Reply and the More menu on the right, or on a line of their own
-        // while they do not fit beside them; the moving actions are labelled while there is room, and every one is while
-        // several messages are selected.
+        // The message actions as bare glyphs, those that file the message before its flag and read state, then Reply and
+        // the rest on the right, or on a line of their own while they do not fit beside them. While several messages
+        // are selected the actions show their labels instead, given the room.
         Rectangle {
             min-width: 0px;
-            height: Theme.control + Theme.pad / 2;
-            clip: true;
+            height: root.tool-size;
+            // The first glyph lines up with the text under it, so its hover box starts left of the margin.
             HorizontalLayout {
-                spacing: Theme.pad;
-                VerticalLayout {
+                x: root.labelled ? 0px : (Theme.icon - root.tool-size) / 2;
+                width: parent.width - self.x;
+                spacing: root.labelled ? Theme.pad / 2 : Theme.pad / 4;
+                for button[i] in root.actions: VerticalLayout {
                     alignment: center;
-                    ActionGroup {
-                        buttons: root.actions;
-                        labelled: root.several || root.roomy;
+                    IconButton {
+                        icon: button.icon;
+                        name: button.name;
+                        hint: button.hint;
+                        label: root.labelled ? button.label : "";
                         enabled: root.actions-enabled;
-                        clicked(i) => { root.action(i); }
+                        palette: Theme.pane;
+                        size: root.tool-size;
+                        clicked => { root.action(i); }
                     }
                 }
                 VerticalLayout {
                     alignment: center;
-                    ActionGroup {
-                        buttons: root.marks;
-                        labelled: root.several;
+                    padding-left: Theme.pad / 2;
+                    padding-right: Theme.pad / 2;
+                    Rectangle {
+                        width: 1px;
+                        height: 9 * Theme.pad / 4;
+                        background: Theme.pane.border;
+                    }
+                }
+                for button[i] in root.marks: VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: button.icon;
+                        name: button.name;
+                        hint: button.hint;
+                        label: root.labelled ? button.label : "";
                         enabled: root.actions-enabled;
-                        clicked(i) => { root.action(root.actions.length + i); }
+                        palette: Theme.pane;
+                        size: root.tool-size;
+                        clicked => { root.action(root.actions.length + i); }
                     }
                 }
                 Rectangle { horizontal-stretch: 1; }
@@ -747,6 +689,8 @@ export component BodyPane inherits Rectangle {
                     info: root.info;
                     more-icon: root.more-icon;
                     reply-icon: root.reply-icon;
+                    rule-icon: root.rule-icon;
+                    rule-from => { root.rule-from(); }
                     reply => { root.reply(); }
                     reply-all => { root.reply-all(); }
                     reply-list => { root.reply-list(); }
@@ -766,6 +710,8 @@ export component BodyPane inherits Rectangle {
                 info: root.info;
                 more-icon: root.more-icon;
                 reply-icon: root.reply-icon;
+                rule-icon: root.rule-icon;
+                rule-from => { root.rule-from(); }
                 reply => { root.reply(); }
                 reply-all => { root.reply-all(); }
                 reply-list => { root.reply-list(); }
@@ -839,38 +785,22 @@ export component BodyPane inherits Rectangle {
 
         if !root.several: VerticalLayout {
             vertical-stretch: 1;
-            padding-top: Theme.pad * 5 / 2;
+            padding-top: Theme.pad;
             spacing: Theme.pad;
 
-            HorizontalLayout {
-                spacing: Theme.pad;
-                TextInput {
-                    horizontal-stretch: 1;
-                    text: root.info.subject;
-                    read-only: true;
-                    single-line: false;
-                    wrap: word-wrap;
-                    font-family: Theme.heading-font;
-                    font-weight: 600;
-                    font-size: Theme.subject-size;
-                    color: Theme.pane.heading;
-                    selection-background-color: Theme.pane.selected;
-                    selection-foreground-color: Theme.pane.on-accent;
-                    accessible-label: root.info.subject;
-                }
-                if root.info.address != "": VerticalLayout {
-                    alignment: start;
-                    padding-top: Theme.pad / 4;
-                    TextButton {
-                        text: "Rule from sender";
-                        icon: root.rule-icon;
-                        hint: "New rule for mail from this sender";
-                        framed: true;
-                        compact: true;
-                        palette: Theme.pane;
-                        clicked => { root.rule-from(); }
-                    }
-                }
+            TextInput {
+                text: root.info.subject;
+                read-only: true;
+                single-line: false;
+                wrap: word-wrap;
+                font-family: Theme.heading-font;
+                font-weight: 600;
+                font-size: Theme.subject-size;
+                letter-spacing: -0.3px;
+                color: Theme.pane.heading;
+                selection-background-color: Theme.pane.selected;
+                selection-foreground-color: Theme.pane.on-accent;
+                accessible-label: root.info.subject;
             }
 
             // The sender beside the avatar, the date centred on it.

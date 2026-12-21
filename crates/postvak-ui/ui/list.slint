@@ -1,8 +1,8 @@
-// The message list: the search field, the title with the filter menu, then a row per thread. `rows.rs` makes the rows'
+// The message list: the search field, the title with the filters, then a row per thread. `rows.rs` makes the rows'
 // texts; this file only places them.
 import { LineEdit, ListView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { Avatar, EmptyState, Heading, HoverFill, IconButton, Keycap, TextButton, Toast } from "common.slint";
+import { Avatar, EmptyState, Heading, HoverFill, IconButton, TextButton, Toast } from "common.slint";
 
 export struct RowData {
     unread: bool,
@@ -36,8 +36,6 @@ export struct RowData {
     name: string,
     // A heading drawn above the row: its date group, or "Close matches" on a search's first close hit; else empty.
     section: string,
-    // The heading is today's, drawn in the accent.
-    today: bool,
     // The right-click menu's three groups, from `list::menu`.
     menu-read: [string],
     menu-move: [string],
@@ -46,11 +44,17 @@ export struct RowData {
 
 component ListRow inherits Rectangle {
     in property <RowData> data;
+    // The list has the keyboard: the cursor row is solid ink rather than a tint.
+    in property <bool> active;
     // `extend` with Shift held, `toggle` with Cmd on macOS or Ctrl elsewhere.
     callback clicked(/* extend */ bool, /* toggle */ bool);
     property <KeyboardModifiers> held;
 
-    property <color> ink: data.selected ? Theme.pane.on-accent : Theme.pane.text;
+    property <bool> inked: data.selected && root.active;
+    property <color> ink: root.inked ? Theme.on-cursor : data.selected ? Theme.pane.on-accent : Theme.pane.text;
+    // The date, the preview and the small glyphs.
+    property <color> quiet: root.inked ? Theme.on-cursor-muted : data.selected ? Theme.pane.secondary : Theme.pane.muted;
+    property <color> mark: root.inked ? Theme.cursor-mark : Theme.pane.highlight;
     property <length> indent: data.member ? Theme.inset : 0px;
     // 1 while unread, 0 once read: the dot and the sender's and subject's ink follow it.
     property <float> unread-level;
@@ -87,8 +91,8 @@ component ListRow inherits Rectangle {
 
     property <length> strip: data.section == "" ? 0px : Theme.section;
     // A marked row is a lighter shade of the cursor's; else the hover fill or the pane shows behind the row.
-    property <color> fill: data.selected ? Theme.pane.selected : data.marked ? Theme.pane.selected.mix(Theme.pane.panel, 60%) : touch.has-hover ? Theme.pane.hover : Theme.pane.background;
-    // One of the row's three lines.
+    property <color> fill: root.inked ? Theme.cursor : data.selected ? Theme.pane.selected : data.marked ? Theme.pane.selected.mix(Theme.pane.panel, 60%) : touch.has-hover ? Theme.pane.hover : Theme.pane.panel;
+    // One of the row's two lines.
     property <length> line: 5 * Theme.pad / 2;
     height: Theme.list-row + root.strip;
     accessible-role: list-item;
@@ -102,10 +106,9 @@ component ListRow inherits Rectangle {
         y: root.strip - Theme.row;
         height: Theme.row;
         text: data.section;
-        font-size: Theme.caps-size;
+        font-size: Theme.small-size;
         font-weight: 600;
-        letter-spacing: 0.12 * Theme.caps-size;
-        color: data.today ? Theme.pane.accent : Theme.pane.muted;
+        color: Theme.pane.muted;
         vertical-alignment: center;
     }
 
@@ -131,16 +134,16 @@ component ListRow inherits Rectangle {
         clicked => { root.clicked(root.held.shift, root.held.control); }
     }
 
-    // The avatar, then three lines: the sender and date, the subject, the body's start.
+    // The avatar, then two lines: the sender and date, then the subject and as much of the body's start as fits.
     HorizontalLayout {
         padding-left: Theme.pad * 3 / 2 + root.indent;
         padding-right: Theme.pad * 3 / 2;
-        padding-top: (Theme.list-row - 3 * root.line) / 2;
+        padding-top: (Theme.list-row - 2 * root.line) / 2;
         padding-bottom: self.padding-top;
         spacing: Theme.pad * 3 / 2;
 
         VerticalLayout {
-            alignment: start;
+            alignment: center;
             Avatar {
                 width: 4 * Theme.pad;
                 height: self.width;
@@ -166,17 +169,6 @@ component ListRow inherits Rectangle {
                     overflow: elide;
                     vertical-alignment: center;
                 }
-                // The unread dot before the sender, fading as the message turns read.
-                if root.unread-level > 0: VerticalLayout {
-                    alignment: center;
-                    Rectangle {
-                        opacity: root.unread-level;
-                        width: 7px;
-                        height: self.width;
-                        border-radius: self.width / 2;
-                        background: Theme.pane.highlight;
-                    }
-                }
                 // Unread senders are semibold and dark; read ones step back.
                 Text {
                     accessible-role: none;
@@ -193,23 +185,31 @@ component ListRow inherits Rectangle {
                         height: 9 * Theme.pad / 4;
                         width: max(self.height, count.preferred-width + 3 * Theme.pad / 2);
                         border-radius: self.height / 2;
-                        background: data.selected ? Theme.pane.background : Theme.pane.hover;
+                        background: root.inked ? Theme.on-cursor.with-alpha(0.18) : data.selected ? Theme.pane.background : Theme.pane.hover;
                         count := Text {
                             accessible-role: none;
                             text: data.count;
                             font-size: Theme.caps-size;
                             font-weight: 600;
-                            color: Theme.pane.secondary;
+                            color: root.inked ? Theme.on-cursor : Theme.pane.secondary;
                         }
                     }
+                }
+                if data.clip != "": Text {
+                    accessible-role: none;
+                    text: data.clip;
+                    font-family: Theme.icon-font;
+                    font-size: Theme.icon * 7 / 8;
+                    color: root.quiet;
+                    vertical-alignment: center;
                 }
                 // The mark's or flag's glyph.
                 if data.marker != "": Text {
                     accessible-role: none;
                     text: data.marker;
                     font-family: Theme.icon-font;
-                    font-size: Theme.icon * 3 / 4;
-                    color: Theme.pane.highlight;
+                    font-size: Theme.icon * 7 / 8;
+                    color: root.mark;
                     vertical-alignment: center;
                 }
                 Text {
@@ -222,13 +222,23 @@ component ListRow inherits Rectangle {
             }
             HorizontalLayout {
                 height: root.line;
-                spacing: Theme.pad / 2;
+                spacing: Theme.pad;
+                // The subject takes what it needs; the preview gets the rest.
+                Text {
+                    accessible-role: none;
+                    text: data.subject;
+                    font-weight: data.unread ? 600 : 500;
+                    color: root.ink;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
                 Text {
                     accessible-role: none;
                     horizontal-stretch: 1;
-                    text: data.subject;
-                    font-weight: data.unread ? 600 : 500;
-                    color: data.selected ? root.ink : Theme.pane.text;
+                    preferred-width: 0;
+                    min-width: 0;
+                    text: data.preview;
+                    color: root.quiet;
                     overflow: elide;
                     vertical-alignment: center;
                 }
@@ -237,29 +247,19 @@ component ListRow inherits Rectangle {
                     text: data.pending;
                     font-family: Theme.icon-font;
                     font-size: Theme.icon * 7 / 8;
-                    color: data.selected ? Theme.pane.secondary : Theme.pane.muted;
+                    color: root.quiet;
                     vertical-alignment: center;
                 }
-            }
-            HorizontalLayout {
-                height: root.line;
-                spacing: 3 * Theme.pad / 4;
-                Text {
-                    accessible-role: none;
-                    horizontal-stretch: 1;
-                    text: data.preview;
-                    font-size: Theme.small-size;
-                    color: data.selected ? Theme.pane.secondary : Theme.pane.muted;
-                    overflow: elide;
-                    vertical-alignment: center;
-                }
-                if data.clip != "": Text {
-                    accessible-role: none;
-                    text: data.clip;
-                    font-family: Theme.icon-font;
-                    font-size: Theme.icon * 7 / 8;
-                    color: Theme.pane.muted;
-                    vertical-alignment: center;
+                // The unread dot at the end, fading as the message turns read.
+                if root.unread-level > 0: VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        opacity: root.unread-level;
+                        width: Theme.pad;
+                        height: self.width;
+                        border-radius: self.width / 2;
+                        background: root.mark;
+                    }
                 }
             }
         }
@@ -267,16 +267,50 @@ component ListRow inherits Rectangle {
     }
 }
 
+// A filter in the open, beside the list's title.
+component FilterTab inherits Rectangle {
+    in property <string> text;
+    in property <bool> chosen;
+    callback clicked();
+    height: Theme.control;
+    border-radius: Theme.pad;
+    background: root.chosen ? Theme.pane.pressed : transparent;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-item-selected: root.chosen;
+    accessible-action-default => { root.clicked(); }
+    HoverFill {
+        visible: !root.chosen;
+        border-radius: root.border-radius;
+        hovered: touch.has-hover;
+        fill: Theme.pane.hover;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: Theme.pad;
+        padding-right: Theme.pad;
+        Text {
+            accessible-role: none;
+            text: root.text;
+            font-size: Theme.small-size;
+            font-weight: 600;
+            color: root.chosen ? Theme.pane.strong : Theme.pane.muted;
+            vertical-alignment: center;
+        }
+    }
+}
+
 export component ListPane inherits Rectangle {
+    // The pane has the keyboard.
+    in property <bool> active;
     in property <string> title;
     // The filter's index: All, Unread, Flagged, Attachments.
     in property <int> filter;
     // The filter's name beside the title, or empty for All.
     in property <string> filter-label;
     in property <string> filter-icon;
-    in property <string> new-mail-icon;
-    in property <string> new-mail-hint;
-    callback new-mail();
     in property <string> search-icon;
     // The search field's hover hint, with its key.
     in property <string> search-key;
@@ -286,8 +320,9 @@ export component ListPane inherits Rectangle {
     // Shown instead of rows, or empty, under `empty-icon`.
     in property <string> empty;
     in property <string> empty-icon;
-    // Over an inbox's rows while rule proposals wait, or empty; Review opens the Rules view.
+    // Over an inbox's rows while rule proposals wait, or empty, after `banner-icon`; Review opens the Rules view.
     in property <string> banner;
+    in property <string> banner-icon;
     callback review();
     // At the foot of the rows after an action, or empty; with `toast-undo` it offers Undo.
     in property <string> toast;
@@ -320,19 +355,22 @@ export component ListPane inherits Rectangle {
         list.ensure-row-visible(root.show-row, ScrollBehavior.instant);
     }
 
+    // The search field and the rows sit this far in; the title starts where the rows' content does.
+    property <length> margin: Theme.pad * 3 / 2;
+    // Room for the filters beside the title; below it they are the funnel's menu.
+    property <bool> tabbed: root.width >= 50 * Theme.pad;
+
     VerticalLayout {
         VerticalLayout {
-            padding: Theme.inset;
-            padding-bottom: Theme.pad;
-            spacing: Theme.pad * 3 / 2;
+            padding: root.margin;
+            padding-bottom: Theme.pad / 2;
+            spacing: Theme.pad;
 
             // Looks like the field it opens; `/` opens it too.
             if !root.searching: Rectangle {
                 height: Theme.action;
                 border-radius: Theme.pad;
-                border-width: 1px;
-                border-color: Theme.pane.border;
-                background: search.has-hover ? Theme.pane.background : Theme.pane.faint;
+                background: search.has-hover ? Theme.pane.pressed : Theme.pane.hover;
                 accessible-role: button;
                 accessible-label: "Search";
                 accessible-description: root.search-key;
@@ -344,7 +382,7 @@ export component ListPane inherits Rectangle {
                 }
                 HorizontalLayout {
                     padding-left: Theme.pad * 3 / 2;
-                    padding-right: Theme.pad;
+                    padding-right: Theme.pad * 3 / 2;
                     spacing: Theme.pad;
                     Text {
                         accessible-role: none;
@@ -363,9 +401,13 @@ export component ListPane inherits Rectangle {
                         overflow: elide;
                         vertical-alignment: center;
                     }
-                    VerticalLayout {
-                        alignment: center;
-                        Keycap { key: "/"; }
+                    Text {
+                        accessible-role: none;
+                        text: "/";
+                        font-size: Theme.small-size;
+                        font-weight: 600;
+                        color: Theme.pane.muted;
+                        vertical-alignment: center;
                     }
                 }
             }
@@ -390,17 +432,27 @@ export component ListPane inherits Rectangle {
             }
 
             if !root.searching && root.title != "": HorizontalLayout {
-                height: Theme.action;
-                spacing: Theme.pad;
+                height: Theme.control + Theme.pad / 2;
+                padding-left: root.margin;
+                spacing: Theme.pad / 4;
                 Heading {
+                    horizontal-stretch: root.filter-label != "" && !root.tabbed ? 0 : 1;
                     text: root.title;
-                    font-size: Theme.title-size;
                     vertical-alignment: center;
                     overflow: elide;
                 }
-                // The chosen filter, which a click clears.
-                if root.filter-label != "": VerticalLayout {
+                for label[i] in root.tabbed ? ["All", "Unread", "Flagged", "Attachments"] : []: VerticalLayout {
                     alignment: center;
+                    FilterTab {
+                        text: label;
+                        chosen: root.filter == i;
+                        clicked => { root.filter-clicked(i); }
+                    }
+                }
+                // The chosen filter, which a click clears.
+                if root.filter-label != "" && !root.tabbed: VerticalLayout {
+                    alignment: center;
+                    padding-left: Theme.pad * 3 / 4;
                     Rectangle {
                         height: Theme.row;
                         width: chip.preferred-width;
@@ -433,19 +485,10 @@ export component ListPane inherits Rectangle {
                         }
                     }
                 }
-                Rectangle { horizontal-stretch: 1; }
-                IconButton {
-                    icon: root.new-mail-icon;
-                    name: "New message";
-                    hint: root.new-mail-hint;
-                    palette: Theme.pane;
-                    size: Theme.action;
-                    glyph-size: Theme.large-icon;
-                    clicked => { root.new-mail(); }
-                }
-                filter-menu := ContextMenuArea {
-                    width: Theme.action;
-                    height: Theme.action;
+                if root.filter-label != "" && !root.tabbed: Rectangle { horizontal-stretch: 1; }
+                if !root.tabbed: filter-menu := ContextMenuArea {
+                    width: Theme.control + Theme.pad / 2;
+                    height: self.width;
                     Menu {
                         for label[i] in ["All", "Unread", "Flagged", "Attachments"]: MenuItem {
                             title: label;
@@ -459,8 +502,7 @@ export component ListPane inherits Rectangle {
                         name: "Filter messages";
                         hint: "Show all, unread, flagged or with attachments";
                         palette: Theme.pane;
-                        size: Theme.action;
-                        glyph-size: Theme.large-icon;
+                        size: parent.width;
                         clicked => { filter-menu.show({ x: 0, y: self.height }); }
                     }
                     // A filter other than All is on.
@@ -476,53 +518,47 @@ export component ListPane inherits Rectangle {
             }
         }
 
+        // One line, whole on hover: the Rules view shows what the proposal does.
         if root.banner != "": VerticalLayout {
-            padding-left: Theme.inset;
-            padding-right: Theme.inset;
-            padding-top: Theme.pad / 4;
-            padding-bottom: Theme.pad;
+            padding-left: root.margin;
+            padding-right: root.margin;
+            padding-top: Theme.pad / 2;
+            padding-bottom: Theme.pad / 2;
             Rectangle {
-                border-radius: Theme.radius;
-                border-width: 1px;
-                border-color: Theme.pane.border;
-                background: Theme.pane.faint;
-                // The brand's stripe down the left edge, short of the rounded corners, which it cannot be clipped to.
-                Rectangle {
-                    x: 0;
-                    y: Theme.radius / 2;
-                    width: 3px;
-                    height: parent.height - Theme.radius;
-                    background: Theme.brand-glow.with-alpha(1);
+                height: Theme.action;
+                border-radius: Theme.pad;
+                background: Theme.notice;
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.review(); }
+                    Tooltip { text: @markdown("\{root.banner}"); }
                 }
                 HorizontalLayout {
-                    padding-top: Theme.pad * 5 / 4;
-                    padding-bottom: Theme.pad * 5 / 4;
-                    padding-left: 2 * Theme.pad;
-                    padding-right: Theme.pad * 3 / 2;
-                    spacing: Theme.pad * 3 / 2;
-                    VerticalLayout {
+                    padding-left: Theme.pad * 3 / 2;
+                    padding-right: Theme.pad / 2;
+                    spacing: Theme.pad * 5 / 4;
+                    Text {
+                        accessible-role: none;
+                        text: root.banner-icon;
+                        font-family: Theme.icon-font;
+                        font-size: Theme.icon;
+                        color: Theme.pane.accent;
+                        vertical-alignment: center;
+                    }
+                    Text {
                         horizontal-stretch: 1;
-                        spacing: Theme.pad * 3 / 8;
-                        Text {
-                            text: "AGENT PROPOSAL";
-                            font-size: Theme.caps-size;
-                            font-weight: 600;
-                            letter-spacing: Theme.caps-size * 0.12;
-                            color: Theme.pane.accent;
-                        }
-                        Text {
-                            text: root.banner;
-                            color: Theme.pane.text;
-                            wrap: word-wrap;
-                        }
+                        text: root.banner;
+                        color: Theme.pane.text;
+                        overflow: elide;
+                        vertical-alignment: center;
                     }
                     VerticalLayout {
                         alignment: center;
                         TextButton {
                             text: "Review";
-                            framed: true;
                             small: true;
                             palette: Theme.pane;
+                            text-color: Theme.pane.accent;
                             clicked => { root.review(); }
                         }
                     }
@@ -531,9 +567,8 @@ export component ListPane inherits Rectangle {
         }
 
         VerticalLayout {
-            padding-left: Theme.pad;
-            padding-right: Theme.pad;
-            padding-bottom: Theme.pad;
+            padding-left: root.margin;
+            padding-right: root.margin;
             list := ListView {
                 vertical-stretch: 1;
                 content-y <=> root.list-y;
@@ -554,12 +589,13 @@ export component ListPane inherits Rectangle {
                     drag := DragArea {
                         allow-move: true;
                         data: root.drag-data(i);
-                        drag-image: root.drag-image(row.marked ? root.marked-count : 1, row.subject, Theme.frame.highlight, Theme.frame.background);
+                        drag-image: root.drag-image(row.marked ? root.marked-count : 1, row.subject, Theme.ink.highlight, Theme.ink.background);
                         drag-image-offset-x: -Theme.pad / 1px * 2;
                         drag-image-offset-y: -Theme.pad / 1px;
                         ListRow {
                             opacity: (drag.dragging ? 0.4 : 1) * self.appear;
                             data: row;
+                            active: root.active;
                             clicked(extend, toggle) => { root.row-clicked(i, extend, toggle); }
                         }
                     }
