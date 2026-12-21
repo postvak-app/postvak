@@ -1871,9 +1871,10 @@ mod tests {
         open.get("Your text").set_accessible_value(lines.as_str());
         open.tick();
         let (top, bottom) = open.span("Your text");
+        let window = open.window();
         // Where the text itself starts, which goes above the field as it scrolls down.
         let start = || {
-            let inputs = ElementHandle::find_by_element_type_name(&open.window(), "TextInput");
+            let inputs = ElementHandle::find_by_element_type_name(&window, "TextInput");
             let tall = inputs.filter(|e| e.size().height > bottom - top);
             tall.map(|e| e.absolute_position().y)
                 .fold(f32::MAX, f32::min)
