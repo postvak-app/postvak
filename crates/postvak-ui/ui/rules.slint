@@ -170,6 +170,8 @@ component ProposalCode inherits Rectangle {
     accessible-role: text;
     accessible-label: root.proposal.toml;
     VerticalLayout {
+        // Beside a taller dry run the lines stay under the note.
+        alignment: start;
         HorizontalLayout {
             padding-top: Theme.pad * 3 / 2;
             padding-left: 2 * Theme.pad;

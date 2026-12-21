@@ -1552,8 +1552,8 @@ mod tests {
         std::fs::write(fx.paths.rules_file(), KIDS).unwrap();
         fx.store("work").restart_rule_clock("kids", 1).unwrap();
         let (open, _wires) = view(&fx, View::Rules);
-        assert_eq!(open.find("LIST PROPOSAL · CLAUDE").len(), 1);
-        assert!(open.find("Edit before approving →").is_empty());
+        assert_eq!(open.find("List proposal · claude").len(), 1);
+        assert!(open.find("Edit before approving").is_empty());
         open.click("Approve change");
         let file = postvak_core::rules::load(&fx.paths.rules_file()).unwrap();
         assert!(file.list_proposals.is_empty());
@@ -1767,7 +1767,7 @@ mod tests {
     fn edit_before_approving_opens_the_proposal_in_the_dialog() {
         let fx = Fixture::new(&["work"]);
         let (open, _wires) = rules_view(&fx);
-        open.click("Edit before approving →");
+        open.click("Edit before approving");
         let opened = open.with(|live| {
             live.app
                 .rule_draft

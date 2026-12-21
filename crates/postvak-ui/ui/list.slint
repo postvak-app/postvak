@@ -165,7 +165,7 @@ component ListRow inherits Rectangle {
                     max-width: 80px;
                     text: data.tag;
                     font-size: Theme.small-size;
-                    color: data.selected ? Theme.pane.secondary : Theme.pane.muted;
+                    color: root.quiet;
                     overflow: elide;
                     vertical-alignment: center;
                 }
@@ -216,7 +216,7 @@ component ListRow inherits Rectangle {
                     accessible-role: none;
                     text: data.date;
                     font-size: Theme.small-size;
-                    color: data.selected ? Theme.pane.secondary : Theme.pane.muted;
+                    color: root.quiet;
                     vertical-alignment: center;
                 }
             }

@@ -1384,7 +1384,7 @@ fn edge(open: &Open, label: &str) -> (f32, f32) {
 #[test]
 fn the_inbox_lines_up_on_the_grid() {
     let (_fx, open, _wires) = inbox("light");
-    let (_, inset, pad, _) = grid(&open);
+    let (_, _, pad, _) = grid(&open);
     let window = open.window();
     let theme = slint::ComponentHandle::global::<super::ui::Theme>(&window);
     let title = open

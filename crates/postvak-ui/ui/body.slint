@@ -406,6 +406,7 @@ component ReplyAndMore inherits HorizontalLayout {
     callback save-eml();
     callback open-source();
     spacing: Theme.pad / 4;
+    horizontal-stretch: 0;
     if root.info.address != "": VerticalLayout {
         alignment: center;
         IconButton {
@@ -622,7 +623,7 @@ export component BodyPane inherits Rectangle {
     }
 
     // Wide margins while there is room for them.
-    property <length> margin: root.width > 80 * Theme.pad ? 2 * Theme.inset : Theme.inset;
+    property <length> margin: root.width > 72 * Theme.pad ? 2 * Theme.inset : Theme.inset;
     // The Unsubscribe button's width, while it shows.
     property <length> unsubscribe-room: (root.info.unsubscribe ? 14 * Theme.pad : 0px) + (root.info.edit-draft ? 13 * Theme.pad : 0px);
     // Room for Reply and its neighbours beside the message actions.

@@ -675,6 +675,7 @@ export component MailWindow inherits Window {
                             y: 0;
                             height: reader.compose-height;
                             title: ComposeState.data.forward ? "Forward" : "Reply";
+                            margin: reader.width > 72 * Theme.pad ? 2 * Theme.inset : Theme.inset;
                             remove-icon: root.close-icon;
                             choice-icon: root.choice-icon;
                             send-icon: root.send-icon;

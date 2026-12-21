@@ -920,8 +920,8 @@ mod tests {
             .collect();
         rows[2].member = true;
         rows[3].date = today - 86_400;
-        // Today's strip, rows 0 to 2, Yesterday's strip, row 3: rows span 32-112, 112-192, 192-272 and 304-384.
-        assert_eq!(visible(&rows, false, (0.0, 100.0), &now), 0..1);
+        // Today's strip, rows 0 to 2, Yesterday's strip, row 3: rows span 32-92, 92-152, 152-212 and 244-304.
+        assert_eq!(visible(&rows, false, (0.0, 90.0), &now), 0..1);
         assert_eq!(visible(&rows, false, (120.0, 100.0), &now), 1..3);
         assert_eq!(visible(&rows, false, (280.0, 30.0), &now), 3..4);
         assert_eq!(visible(&rows, false, (0.0, 1000.0), &now), 0..4);

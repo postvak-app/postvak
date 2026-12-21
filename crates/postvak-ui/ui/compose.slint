@@ -400,8 +400,8 @@ export component Composer inherits Rectangle {
     in property <string> send-icon;
     in property <string> attach-icon;
 
-    // As the reader's margin: wide while there is room.
-    property <length> margin: root.width > 80 * Theme.pad ? 2 * Theme.inset : Theme.inset;
+    // Beside its content; the reader pane gives it the reader's own.
+    in property <length> margin: 2 * Theme.inset;
 
     // Under the field being completed, relative to the composer.
     property <length> completion-x;
