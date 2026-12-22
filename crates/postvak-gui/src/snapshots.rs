@@ -27,6 +27,8 @@ fn utc() -> bool {
 
 /// Compares the window with `tests/snapshots/{name}.png`.
 fn snapshot(open: &Open, name: &str) {
+    // The New message button names Cmd on macOS; the pictures show the other key everywhere.
+    open.window().set_new_mail_key("Ctrl N".into());
     open.tick();
     // Past every fade, such as a dialog's as it opens: one period of the syncing pulse, so the pulse shows as before.
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(2));
