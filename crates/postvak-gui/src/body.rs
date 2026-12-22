@@ -969,11 +969,11 @@ mod tests {
         fx.add("work", message("INBOX", 1, "hello there"));
         let (open, _wires) = fx.window();
         let sender = open.span("Sender 1");
-        // The list row says "hello there" too; the heading is the one beside the sender.
+        // The list row says "hello there" too; the heading is the one in the reader.
         let heading = open
             .find("hello there")
             .into_iter()
-            .filter(|e| e.absolute_position().x > 700.0)
+            .filter(|e| e.absolute_position().x > 660.0)
             .map(|e| e.absolute_position().y + e.size().height)
             .next()
             .unwrap();

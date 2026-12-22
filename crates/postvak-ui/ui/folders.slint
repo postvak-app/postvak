@@ -1,8 +1,8 @@
-// The folder pane on the frame: the wordmark, All inboxes, each account with its folders, and Rules, Activity and
+// The folder pane on the frame: New message, All inboxes, each account with its folders, and Rules, Activity and
 // Backups pinned at the bottom. `folders.rs` decides what is in it.
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { Hairline, Heading, HoverFill } from "common.slint";
+import { HoverFill } from "common.slint";
 
 export enum FolderKind { folder, account, separator }
 
@@ -66,15 +66,19 @@ component RowMenu inherits ContextMenuArea {
 // A row that opens a view: indent, icon, label, the count and, on a parent, the chevron that folds it.
 component FolderRow inherits Rectangle {
     in property <FolderItem> item;
+    // The folder pane has the keyboard.
+    in property <bool> active;
     callback clicked();
     callback caret-clicked();
     // The row a drag carries, or -1 for anything else.
     pure callback dragged-row(data-transfer) -> int;
     callback dropped(int);
 
+    property <bool> inked: item.selected && root.active;
+
     height: Theme.folder-row;
     border-radius: Theme.pad;
-    background: item.selected ? Theme.frame.selected : transparent;
+    background: root.inked ? Theme.cursor : item.selected ? Theme.frame.selected : transparent;
     accessible-role: list-item;
     accessible-label: item.name;
     accessible-item-selected: item.selected;
@@ -113,23 +117,25 @@ component FolderRow inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: Theme.pad + item.indent * Theme.inset;
+        padding-left: Theme.pad + item.indent * Theme.inset + (item.icon == "" ? 5 * Theme.pad / 4 : 0px);
         padding-right: Theme.pad;
-        spacing: Theme.pad * 3 / 2;
-        Text {
+        spacing: 5 * Theme.pad / 4;
+        // A plain folder inside another has no glyph; its name starts under its parent's.
+        if item.icon != "": Text {
             accessible-role: none;
-            width: Theme.large-icon;
+            width: Theme.icon;
             text: item.icon;
             font-family: Theme.icon-font;
-            font-size: Theme.large-icon;
-            color: item.selected ? Theme.frame.highlight : Theme.frame.text;
+            font-size: Theme.icon;
+            color: root.inked ? Theme.on-cursor : item.selected ? Theme.frame.text : Theme.frame.secondary;
             vertical-alignment: center;
         }
         Text {
             accessible-role: none;
             horizontal-stretch: 1;
             text: item.label;
-            color: item.selected ? Theme.frame.strong : Theme.frame.text;
+            font-weight: item.selected || item.count != "" ? 600 : 500;
+            color: root.inked ? Theme.on-cursor : item.selected ? Theme.frame.strong : Theme.frame.text;
             overflow: elide;
             vertical-alignment: center;
         }
@@ -137,7 +143,8 @@ component FolderRow inherits Rectangle {
             accessible-role: none;
             text: item.count;
             font-size: Theme.small-size;
-            color: item.selected ? Theme.frame.text : Theme.frame.muted;
+            font-weight: 600;
+            color: root.inked ? Theme.on-cursor : item.selected ? Theme.frame.text : Theme.frame.muted;
             vertical-alignment: center;
         }
         if item.count != "" && item.badge: VerticalLayout {
@@ -164,7 +171,7 @@ component FolderRow inherits Rectangle {
             text: item.caret;
             font-family: Theme.icon-font;
             font-size: Theme.small-size;
-            color: Theme.frame.muted;
+            color: root.inked ? Theme.on-cursor-muted : Theme.frame.muted;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
@@ -180,7 +187,74 @@ component FolderRow inherits Rectangle {
     }
 }
 
+// What the pane starts with: new mail, with its key.
+component NewMail inherits Rectangle {
+    in property <string> icon;
+    in property <string> hint;
+    in property <string> key;
+    callback clicked();
+    height: Theme.action;
+    border-radius: Theme.pad;
+    border-width: 1px;
+    border-color: Theme.frame.border;
+    background: touch.pressed ? Theme.frame.pressed : Theme.frame.faint;
+    accessible-role: button;
+    accessible-label: "New message";
+    accessible-description: root.hint;
+    accessible-action-default => { root.clicked(); }
+    HoverFill {
+        visible: !touch.pressed;
+        x: 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        height: parent.height - 2px;
+        border-radius: root.border-radius - 1px;
+        hovered: touch.has-hover;
+        fill: Theme.frame.hover;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+        Tooltip { text: @markdown("\{root.hint}"); }
+    }
+    HorizontalLayout {
+        padding-left: Theme.pad;
+        padding-right: 5 * Theme.pad / 4;
+        spacing: 5 * Theme.pad / 4;
+        Text {
+            accessible-role: none;
+            width: Theme.icon;
+            text: root.icon;
+            font-family: Theme.icon-font;
+            font-size: Theme.icon;
+            color: Theme.frame.highlight;
+            vertical-alignment: center;
+        }
+        Text {
+            accessible-role: none;
+            horizontal-stretch: 1;
+            text: "New message";
+            font-weight: 600;
+            color: Theme.frame.text;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        if root.width > 22 * Theme.pad: Text {
+            accessible-role: none;
+            text: root.key;
+            font-size: Theme.small-size;
+            color: Theme.frame.muted;
+            vertical-alignment: center;
+        }
+    }
+}
+
 export component FolderPane inherits Rectangle {
+    // The pane has the keyboard.
+    in property <bool> active;
+    in property <string> new-mail-icon;
+    in property <string> new-mail-hint;
+    in property <string> new-mail-key;
+    callback new-mail();
     in property <[FolderItem]> items;
     in property <[FolderItem]> pinned;
     callback clicked(int);
@@ -193,41 +267,16 @@ export component FolderPane inherits Rectangle {
     callback pinned-clicked(int);
 
     clip: true;
-    // The brand's glow from the top-left corner, as on the website's hero.
-    Rectangle {
-        x: -self.width / 2;
-        y: -self.height / 2;
-        width: 75 * Theme.pad;
-        height: self.width;
-        background: @radial-gradient(circle, Theme.frame-glow 0%, Theme.frame-glow.transparentize(100%) 70%);
-    }
-
     VerticalLayout {
-        HorizontalLayout {
-            height: Theme.top-bar + Theme.pad / 2;
-            padding-left: 9 * Theme.pad / 4;
-            padding-top: Theme.pad / 2;
-            spacing: 5 * Theme.pad / 4;
-            // The layout stretches this cell to the row; the icon centres in it, level with the wordmark.
-            Rectangle {
-                width: 11 * Theme.pad / 4;
-                Image {
-                    width: parent.width;
-                    height: self.width;
-                    y: (parent.height - self.height) / 2;
-                    source: @image-url("../assets/icon.png");
-                }
+        VerticalLayout {
+            padding: Theme.pad;
+            padding-top: 3 * Theme.pad / 2;
+            NewMail {
+                icon: root.new-mail-icon;
+                hint: root.new-mail-hint;
+                key: root.new-mail-key;
+                clicked => { root.new-mail(); }
             }
-            Text {
-                text: "Postvak";
-                font-family: Theme.heading-font;
-                font-weight: 600;
-                font-size: Theme.wordmark-size;
-                letter-spacing: -0.02 * Theme.wordmark-size;
-                color: Theme.frame.heading;
-                vertical-alignment: center;
-            }
-            Rectangle { horizontal-stretch: 1; }
         }
 
         ScrollView {
@@ -239,7 +288,7 @@ export component FolderPane inherits Rectangle {
                 padding-bottom: Theme.pad;
                 for item[i] in root.items: VerticalLayout {
                     if item.kind == FolderKind.separator: Rectangle { height: Theme.pad; }
-                    // Small capitals after the account's dot, which pulses while the account syncs: it groups the
+                    // The account's name after its dot, which pulses while the account syncs: it groups the
                     // folders without competing with them.
                     if item.kind == FolderKind.account: Rectangle {
                         VerticalLayout {
@@ -247,15 +296,18 @@ export component FolderPane inherits Rectangle {
                             HorizontalLayout {
                                 height: 7 * Theme.pad / 2;
                                 padding-left: Theme.pad;
-                                spacing: Theme.pad;
+                                spacing: 5 * Theme.pad / 4;
                                 accessible-role: none;
+                                // The dot is centred on the folders' glyphs.
                                 Rectangle {
-                                    width: 3 * Theme.pad / 4;
-                                    height: self.width;
-                                    y: (parent.height - self.height) / 2;
-                                    border-radius: self.width / 2;
-                                    background: Theme.account-dots[mod(item.tint, Theme.account-dots.length)];
-                                    opacity: item.busy ? Theme.pulse : 1;
+                                    width: Theme.icon;
+                                    Rectangle {
+                                        width: 7px;
+                                        height: self.width;
+                                        border-radius: self.width / 2;
+                                        background: Theme.account-dots[mod(item.tint, Theme.account-dots.length)];
+                                        opacity: item.busy ? Theme.pulse : 1;
+                                    }
                                     if item.busy: Rectangle {
                                         accessible-role: progress-indicator;
                                         accessible-label: "Syncing";
@@ -264,9 +316,8 @@ export component FolderPane inherits Rectangle {
                                 Text {
                                     accessible-label: item.name;
                                     text: item.label;
-                                    font-size: Theme.caps-size;
+                                    font-size: Theme.small-size;
                                     font-weight: 600;
-                                    letter-spacing: 0.12 * Theme.caps-size;
                                     color: Theme.frame.muted;
                                     vertical-alignment: center;
                                 }
@@ -279,7 +330,7 @@ export component FolderPane inherits Rectangle {
                                 Rectangle { horizontal-stretch: 1; }
                             }
                             if item.error != "": HorizontalLayout {
-                                padding-left: Theme.pad + Theme.large-icon + Theme.pad * 3 / 2;
+                                padding-left: Theme.pad + Theme.icon + 5 * Theme.pad / 4;
                                 padding-right: Theme.pad;
                                 Text {
                                     text: item.error;
@@ -299,6 +350,7 @@ export component FolderPane inherits Rectangle {
                         FolderRow {
                             width: parent.width;
                             item: item;
+                            active: root.active;
                             clicked => { root.clicked(i); }
                             caret-clicked => { root.caret-clicked(i); }
                             dragged-row(data) => { root.dragged-row(data) }
@@ -315,10 +367,9 @@ export component FolderPane inherits Rectangle {
 
         VerticalLayout {
             padding: Theme.pad;
-            Hairline { palette: Theme.frame; }
-            Rectangle { height: Theme.pad; }
             for item[i] in root.pinned: FolderRow {
                 item: item;
+                active: root.active;
                 clicked => { root.pinned-clicked(i); }
             }
         }

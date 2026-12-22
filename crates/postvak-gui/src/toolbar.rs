@@ -27,7 +27,16 @@ pub(crate) fn new_mail_hint() -> &'static str {
     }
 }
 
-/// How many of `buttons` move the message; the rest, its flag and read state, are drawn as a group of their own.
+/// The key the New message button shows.
+pub(crate) fn new_mail_key() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "Cmd N"
+    } else {
+        "Ctrl N"
+    }
+}
+
+/// How many of `buttons` move the message; the rest, its flag and read state, follow a divider.
 pub(crate) const MOVING: usize = 4;
 
 /// The message actions, left to right. In the Archive folder the archive button moves back to the inbox, and in the

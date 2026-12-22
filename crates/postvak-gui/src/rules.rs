@@ -1465,7 +1465,7 @@ mod tests {
         // A clock left from when the rule ran before must not let it act on older mail.
         fx.store("work").restart_rule_clock("codes", 1).unwrap();
         let (open, wires) = rules_view(&fx);
-        assert_eq!(open.find("AGENT PROPOSAL · AGENT").len(), 1);
+        assert_eq!(open.find("Agent proposal · agent").len(), 1);
         assert_eq!(
             open.find("When mail with subject code arrives in every account / Inbox, delete it.")
                 .len(),
@@ -1552,8 +1552,8 @@ mod tests {
         std::fs::write(fx.paths.rules_file(), KIDS).unwrap();
         fx.store("work").restart_rule_clock("kids", 1).unwrap();
         let (open, _wires) = view(&fx, View::Rules);
-        assert_eq!(open.find("LIST PROPOSAL · CLAUDE").len(), 1);
-        assert!(open.find("Edit before approving →").is_empty());
+        assert_eq!(open.find("List proposal · claude").len(), 1);
+        assert!(open.find("Edit before approving").is_empty());
         open.click("Approve change");
         let file = postvak_core::rules::load(&fx.paths.rules_file()).unwrap();
         assert!(file.list_proposals.is_empty());
@@ -1767,7 +1767,7 @@ mod tests {
     fn edit_before_approving_opens_the_proposal_in_the_dialog() {
         let fx = Fixture::new(&["work"]);
         let (open, _wires) = rules_view(&fx);
-        open.click("Edit before approving →");
+        open.click("Edit before approving");
         let opened = open.with(|live| {
             live.app
                 .rule_draft
@@ -1783,7 +1783,7 @@ mod tests {
         let fx = Fixture::new(&["work"]);
         std::fs::write(fx.paths.rules_file(), sneaky).unwrap();
         let (open, _wires) = view(&fx, View::Rules);
-        assert_eq!(open.find("AGENT PROPOSAL · AGENT").len(), 1);
+        assert_eq!(open.find("Agent proposal · agent").len(), 1);
         assert_eq!(
             open.labels_containing("with subject [2Jcode arrives").len(),
             1

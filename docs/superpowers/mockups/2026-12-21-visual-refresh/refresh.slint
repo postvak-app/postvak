@@ -1,0 +1,909 @@
+// A visual refresh of the mail window, as a mockup with made-up mail: no Rust, nothing wired up. It uses only what
+// Slint 1.19 has and the fonts and tokens Postvak ships; `Refresh` holds each token that would change.
+//
+//     slint-viewer --component Mockup docs/superpowers/mockups/2026-12-21-visual-refresh/refresh.slint
+//
+// 1 inbox, 2 reply, 3 rules, t light or dark, f the paper or the ink frame, Tab the keyboard in the list or the reader.
+import { Palette as StdPalette } from "std-widgets.slint";
+import { Theme, ThemePreference, Palette } from "../../../../crates/postvak-ui/ui/theme.slint";
+
+global Refresh {
+    in-out property <bool> dark;
+    // The frame as it is now: ink blue in the light theme too.
+    in-out property <bool> ink-frame;
+
+    out property <bool> frame-dark: root.dark || root.ink-frame;
+    // Menu bar and folders.
+    out property <color> frame: root.dark ? #0f121c : root.ink-frame ? #1c2436 : #efe9dc;
+    out property <color> frame-text: root.frame-dark ? #e9e5dc : #1c2436;
+    out property <color> frame-muted: root.dark ? #9ba0b3 : root.ink-frame ? #a8adbd : #62616b;
+    out property <color> frame-hover: root.dark ? #1a2030 : root.ink-frame ? #253050 : #e6dfcf;
+    out property <color> frame-selected: root.dark ? #222b40 : root.ink-frame ? #2f3b5a : #dfd7c5;
+    out property <color> frame-line: root.dark ? #222a3b : root.ink-frame ? #2f3b5a : #dcd4c2;
+    out property <color> frame-button: root.dark ? #1a2030 : root.ink-frame ? #273049 : #fffdf9;
+
+    // The sheet: the list, and the reader a step lighter.
+    out property <color> list: root.dark ? #16181f : #faf7f1;
+    out property <color> reader: root.dark ? #1b1e27 : #fffdf9;
+    out property <color> line: root.dark ? #2b3042 : #e5dfd2;
+    out property <color> field: root.dark ? #20242f : #f1ebdf;
+    out property <color> hover: root.dark ? #20242f : #f1ebdf;
+    out property <color> text: root.dark ? #e9e5dc : #1c2436;
+    out property <color> strong: root.dark ? #ffffff : #0a0e1b;
+    out property <color> secondary: root.dark ? #c3c4cf : #4d5063;
+    out property <color> muted: root.dark ? #9b9aa4 : #646574;
+    out property <color> accent: root.dark ? #f3b39d : #b83d1c;
+    out property <color> dot: root.dark ? #f08a68 : #c4441f;
+
+    // The selected row: solid ink while the list has the keyboard, a tint of it while another pane does.
+    out property <color> ink: root.dark ? #37486f : #1c2436;
+    out property <color> on-ink: #f8f4ec;
+    out property <color> on-ink-muted: root.dark ? #cdd3e4 : #b9bfd0;
+    out property <color> on-ink-dot: #f59a7c;
+    out property <color> ink-tint: root.dark ? #262d3f : #e6e6ea;
+
+    out property <[color]> avatars: root.dark ? [#2b3650, #5a2a22, #4f3d1f, #2f3f2a, #263b3d, #3a2f48] : [#dfe1ea, #f5d9d0, #e9dcc0, #d6dfc8, #cfdcdc, #e4d8e6];
+    // Two of the four account dots are too pale for the paper frame.
+    out property <[color]> account-dots: root.frame-dark ? [#9fb6e6, #e6b85c] : [#4a68b0, #b27a10];
+
+    // Rows are 4 lower than now for a folder, 20 for a message.
+    out property <length> folder-row: 28px;
+    out property <length> list-row: 60px;
+    out property <length> top: 56px;
+    out property <length> gutter: 32px;
+}
+
+struct Mail {
+    section: string,
+    who: string,
+    initials: string,
+    tint: int,
+    subject: string,
+    preview: string,
+    date: string,
+    unread: bool,
+    flag: bool,
+    clip: bool,
+    count: string,
+}
+
+struct Folder {
+    icon: string,
+    label: string,
+    count: string,
+    indent: int,
+    // An account's heading, with its dot.
+    account: bool,
+    tint: int,
+    selected: bool,
+    badge: bool,
+    caret: string,
+}
+
+component Glyph inherits Text {
+    font-family: Theme.icon-font;
+    font-size: 18px;
+    color: Refresh.secondary;
+    vertical-alignment: center;
+    horizontal-alignment: center;
+}
+
+component Label inherits Text {
+    color: Refresh.text;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+component Line inherits Rectangle {
+    height: 1px;
+    background: Refresh.line;
+}
+
+// An action in a pane: a glyph with no box until the pointer is on it.
+component Ghost inherits Rectangle {
+    in property <string> icon;
+    in property <color> ink: Refresh.secondary;
+    callback clicked();
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: touch.has-hover ? Refresh.hover : Refresh.hover.transparentize(100%);
+    animate background { duration: 90ms; easing: ease-out; }
+    touch := TouchArea { clicked => { root.clicked(); } }
+    Glyph { text: root.icon; color: root.ink; }
+}
+
+component Button inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    // The one action a screen leads with.
+    in property <bool> primary;
+    in property <bool> plain;
+    in property <color> ink: root.primary ? Theme.on-brand : Refresh.text;
+    callback clicked();
+    height: 32px;
+    border-radius: 8px;
+    border-width: root.primary || root.plain ? 0px : 1px;
+    border-color: Refresh.line;
+    background: root.primary ? (touch.has-hover ? Theme.brand-hover : Theme.brand)
+        : touch.has-hover ? Refresh.hover : Refresh.hover.transparentize(100%);
+    animate background { duration: 90ms; easing: ease-out; }
+    touch := TouchArea { clicked => { root.clicked(); } }
+    HorizontalLayout {
+        padding-left: root.plain ? 8px : 14px;
+        padding-right: self.padding-left;
+        spacing: 7px;
+        if root.icon != "": Glyph { text: root.icon; font-size: 15px; color: root.ink; }
+        Label { text: root.text; font-weight: 600; color: root.ink; overflow: clip; }
+    }
+}
+
+component Avatar inherits Rectangle {
+    in property <string> initials;
+    in property <int> tint;
+    in property <length> size: 32px;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: Refresh.avatars[root.tint];
+    Text {
+        text: root.initials;
+        font-size: 12px;
+        font-weight: 600;
+        color: Refresh.dark ? #f3eee4 : #1c2436;
+    }
+}
+
+component FolderRow inherits Rectangle {
+    in property <Folder> data;
+    height: Refresh.folder-row;
+    border-radius: 7px;
+    background: data.selected ? Refresh.frame-selected : touch.has-hover ? Refresh.frame-hover : transparent;
+    touch := TouchArea { }
+    HorizontalLayout {
+        padding-left: 8px + data.indent * 26px;
+        padding-right: 8px;
+        spacing: 10px;
+        if data.icon != "": Glyph {
+            width: 16px;
+            text: data.icon;
+            font-size: 16px;
+            color: data.selected ? Refresh.frame-text : Refresh.frame-muted;
+        }
+        Label {
+            text: data.label;
+            horizontal-stretch: 1;
+            font-weight: data.selected || data.count != "" ? 600 : 500;
+            color: Refresh.frame-text;
+        }
+        if data.count != "" && !data.badge: Label {
+            text: data.count;
+            font-size: 12px;
+            font-weight: 600;
+            color: data.selected ? Refresh.frame-text : Refresh.frame-muted;
+        }
+        if data.badge: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 9px;
+                background: Theme.brand;
+                Text { text: data.count; font-size: 11px; font-weight: 600; color: Theme.on-brand; }
+            }
+        }
+        if data.caret != "": Glyph { width: 16px; text: data.caret; font-size: 12px; color: Refresh.frame-muted; }
+    }
+}
+
+component Folders inherits Rectangle {
+    in property <bool> rules;
+    property <[Folder]> items: [
+        { icon: "\u{E466}", label: "All inboxes", count: "5" },
+        { account: true, label: "Home", tint: 0 },
+        { icon: "\u{E4AA}", label: "Inbox", count: "2" },
+        { icon: "\u{E00C}", label: "Archive" },
+        { account: true, label: "Work", tint: 1 },
+        { icon: "\u{E4AA}", label: "Inbox", count: "3", selected: !root.rules },
+        { icon: "\u{E00C}", label: "Archive" },
+        { icon: "\u{E398}", label: "Sent" },
+        { icon: "\u{E4E4}", label: "Junk" },
+        { icon: "\u{E4A6}", label: "Trash" },
+        { icon: "\u{E24A}", label: "Projects", caret: "\u{E136}" },
+        { label: "Postvak", indent: 1, caret: "\u{E13A}" },
+        { label: "Website", indent: 1 },
+        { icon: "\u{E24A}", label: "Travel" },
+    ];
+    VerticalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        VerticalLayout {
+            height: Refresh.top;
+            alignment: center;
+            // New message is what the pane starts with, in place of the wordmark, which the title bar and About show.
+            Rectangle {
+                height: 36px;
+                border-radius: 8px;
+                background: Refresh.frame-button;
+                border-width: 1px;
+                border-color: Refresh.frame-line;
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 10px;
+                    spacing: 10px;
+                    Glyph { width: 16px; text: "\u{E34C}"; font-size: 17px; color: Refresh.frame-dark ? #f08a68 : #b83d1c; }
+                    Label { text: "New message"; horizontal-stretch: 1; font-weight: 600; color: Refresh.frame-text; }
+                    Label { text: "Ctrl N"; font-size: 12px; color: Refresh.frame-muted; }
+                }
+            }
+        }
+        VerticalLayout {
+            vertical-stretch: 1;
+            alignment: start;
+            spacing: 1px;
+            for item in root.items: VerticalLayout {
+                if item.account: HorizontalLayout {
+                    height: 42px;
+                    padding-left: 8px;
+                    padding-top: 14px;
+                    spacing: 10px;
+                    VerticalLayout {
+                        width: 16px;
+                        alignment: center;
+                        HorizontalLayout {
+                            alignment: center;
+                            Rectangle { width: 7px; height: 7px; border-radius: 3.5px; background: Refresh.account-dots[item.tint]; }
+                        }
+                    }
+                    Label { text: item.label; font-size: 12px; font-weight: 600; color: Refresh.frame-muted; }
+                }
+                if !item.account: FolderRow { data: item; }
+            }
+        }
+        FolderRow { data: { icon: "\u{E266}", label: "Rules", count: "1", badge: true, selected: root.rules }; }
+        Rectangle { height: 1px; }
+        FolderRow { data: { icon: "\u{E000}", label: "Activity" }; }
+        Rectangle { height: 1px; }
+        FolderRow { data: { icon: "\u{E1A0}", label: "Backups" }; }
+        Rectangle { height: 8px; }
+        Rectangle { height: 1px; background: Refresh.frame-line; }
+        // One line for sync, with no card around it.
+        HorizontalLayout {
+            height: 40px;
+            padding-left: 8px;
+            padding-right: 8px;
+            spacing: 10px;
+            VerticalLayout {
+                width: 16px;
+                alignment: center;
+                HorizontalLayout {
+                    alignment: center;
+                    Rectangle { width: 7px; height: 7px; border-radius: 3.5px; background: Refresh.frame-dark ? #a9c98a : #4f7f2b; }
+                }
+            }
+            Label { text: "Up to date"; font-size: 12px; horizontal-stretch: 1; color: Refresh.frame-muted; }
+            Glyph { text: "\u{E094}"; font-size: 15px; color: Refresh.frame-muted; }
+        }
+    }
+}
+
+component MailRow inherits Rectangle {
+    in property <Mail> data;
+    in property <bool> selected;
+    // The list has the keyboard.
+    in property <bool> active;
+    callback clicked();
+    property <length> strip: data.section == "" ? 0px : 32px;
+    property <bool> inked: root.selected && root.active;
+    property <color> quiet: root.inked ? Refresh.on-ink-muted : Refresh.muted;
+    height: Refresh.list-row + root.strip;
+
+    if data.section != "": Label {
+        x: 12px;
+        y: 4px;
+        height: 28px;
+        text: data.section;
+        font-size: 12px;
+        font-weight: 600;
+        color: Refresh.muted;
+    }
+    Rectangle {
+        y: root.strip;
+        height: Refresh.list-row;
+        border-radius: 8px;
+        background: root.inked ? Refresh.ink : root.selected ? Refresh.ink-tint : touch.has-hover ? Refresh.hover : transparent;
+        touch := TouchArea { clicked => { root.clicked(); } }
+        HorizontalLayout {
+            padding: 10px;
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 12px;
+            VerticalLayout { alignment: center; Avatar { initials: data.initials; tint: data.tint; } }
+            VerticalLayout {
+                HorizontalLayout {
+                    height: 20px;
+                    spacing: 6px;
+                    Label {
+                        text: data.who;
+                        horizontal-stretch: 1;
+                        font-weight: data.unread ? 600 : 500;
+                        color: root.inked ? Refresh.on-ink : data.unread ? Refresh.strong : Refresh.secondary;
+                    }
+                    // How many messages the thread holds.
+                    if data.count != "": VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 18px;
+                            height: 18px;
+                            border-radius: 9px;
+                            background: root.inked ? Refresh.on-ink.transparentize(82%) : Refresh.hover;
+                            Text { text: data.count; font-size: 11px; font-weight: 600; color: root.inked ? Refresh.on-ink : Refresh.secondary; }
+                        }
+                    }
+                    if data.clip: Glyph { text: "\u{E39A}"; font-size: 14px; color: root.quiet; }
+                    if data.flag: Glyph { text: "\u{E244}"; font-size: 14px; color: root.inked ? Refresh.on-ink-dot : Refresh.dot; }
+                    Label { text: data.date; font-size: 12px; color: root.quiet; overflow: clip; }
+                }
+                // The subject, then as much of the body's start as fits beside it.
+                HorizontalLayout {
+                    height: 20px;
+                    spacing: 8px;
+                    Label {
+                        text: data.subject;
+                        font-weight: data.unread ? 600 : 500;
+                        color: root.inked ? Refresh.on-ink : Refresh.text;
+                    }
+                    Label {
+                        text: data.preview;
+                        horizontal-stretch: 1;
+                        preferred-width: 0px;
+                        min-width: 0px;
+                        color: root.quiet;
+                    }
+                    if data.unread: VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 4px;
+                            background: root.inked ? Refresh.on-ink-dot : Refresh.dot;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component FilterTab inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    height: 28px;
+    border-radius: 7px;
+    background: root.on ? Refresh.field : transparent;
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 9px;
+        Label { text: root.text; font-size: 12px; font-weight: 600; color: root.on ? Refresh.text : Refresh.muted; overflow: clip; }
+    }
+}
+
+component List inherits Rectangle {
+    in property <bool> active;
+    in-out property <int> current: 0;
+    callback picked();
+    callback review();
+    property <[Mail]> mails: [
+        { section: "Today", who: "Alan Turing", initials: "AT", tint: 4, subject: "Re: Planning the offsite", preview: "The 14th works for me.", date: "11:42", unread: true, count: "3", clip: true },
+        { who: "Linus Example", initials: "LE", tint: 1, subject: "Lunch on Friday?", preview: "Shall we try the new place on the corner?", date: "10:05", unread: true },
+        { who: "Weekly News", initials: "WN", tint: 2, subject: "This week: ten things about tea", preview: "1. Green tea 2. Black tea", date: "08:30", unread: true },
+        { who: "Grace Hopper", initials: "GH", tint: 5, subject: "Budget", preview: "Numbers for next year are in, two questions below.", date: "07:58", flag: true },
+        { section: "Yesterday", who: "Example Shop", initials: "ES", tint: 4, subject: "Your receipt for order 1042", preview: "Thank you for your order.", date: "20 Dec" },
+        { who: "Ada Lovelace", initials: "AL", tint: 3, subject: "Notes on the analytical engine", preview: "A few corrections", date: "20 Dec", clip: true },
+        { who: "Northwind Rail", initials: "NR", tint: 0, subject: "Your e-ticket: Utrecht to Köln", preview: "Your ticket is attached.", date: "20 Dec", clip: true },
+        { section: "Last week", who: "Katherine Johnson", initials: "KJ", tint: 2, subject: "Trajectory review", preview: "Looks right to me, one rounding remark on page 4.", date: "18 Dec" },
+        { who: "Margaret Hamilton", initials: "MH", tint: 1, subject: "Release checklist", preview: "I added the restart test.", date: "17 Dec" },
+        { who: "Edsger Dijkstra", initials: "ED", tint: 3, subject: "Shortest path to the station", preview: "Take the left at the canal.", date: "16 Dec" },
+    ];
+    background: Refresh.list;
+    clip: true;
+    VerticalLayout {
+        HorizontalLayout {
+            height: Refresh.top;
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 12px;
+            padding-bottom: 8px;
+            Rectangle {
+                border-radius: 8px;
+                background: Refresh.field;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 8px;
+                    Glyph { text: "\u{E30C}"; font-size: 16px; color: Refresh.muted; }
+                    Label { text: "Search mail, try from: or has:attachment"; horizontal-stretch: 1; color: Refresh.muted; }
+                    Label { text: "/"; font-size: 12px; font-weight: 600; color: Refresh.muted; }
+                }
+            }
+        }
+        // The filters in the open, and behind the funnel as now once the list is dragged too narrow for them.
+        HorizontalLayout {
+            height: 40px;
+            padding-left: 24px;
+            padding-right: 12px;
+            spacing: 2px;
+            Text {
+                text: "Inbox";
+                font-family: Theme.heading-font;
+                font-size: 19px;
+                font-weight: 600;
+                color: Refresh.text;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            for label[i] in root.width >= 400px ? ["All", "Unread", "Flagged", "Attachments"] : []: VerticalLayout {
+                alignment: center;
+                FilterTab { text: label; on: i == 0; }
+            }
+            if root.width < 400px: VerticalLayout {
+                alignment: center;
+                Ghost { icon: "\u{E266}"; }
+            }
+        }
+        // A proposal waiting takes one line; its text is the Rules view's to show.
+        HorizontalLayout {
+            height: 44px;
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            Rectangle {
+                border-radius: 8px;
+                background: Refresh.dark ? #2e221f : #fbe9e1;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 10px;
+                    Glyph { text: "\u{E266}"; font-size: 15px; color: Refresh.accent; }
+                    Label { text: "Claude suggests a rule for codes"; horizontal-stretch: 1; }
+                    review-text := Label { text: "Review"; font-weight: 600; color: Refresh.accent; overflow: clip; }
+                }
+                TouchArea { clicked => { root.review(); } }
+            }
+        }
+        VerticalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            alignment: start;
+            for mail[i] in root.mails: MailRow {
+                data: mail;
+                selected: i == root.current;
+                active: root.active;
+                clicked => { root.current = i; root.picked(); }
+            }
+        }
+    }
+}
+
+component Attachment inherits Rectangle {
+    in property <string> name;
+    in property <string> size;
+    height: 36px;
+    border-radius: 8px;
+    background: Refresh.field;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 8px;
+        Glyph { text: "\u{E230}"; font-size: 16px; }
+        Label { text: root.name; font-weight: 600; overflow: clip; }
+        Label { text: root.size; font-size: 12px; color: Refresh.muted; overflow: clip; }
+        Glyph { text: "\u{E20C}"; font-size: 16px; }
+    }
+}
+
+// Who sent the message, to whom and when.
+component Sender inherits HorizontalLayout {
+    height: 40px;
+    spacing: 12px;
+    Avatar { size: 40px; initials: "AT"; tint: 4; }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        HorizontalLayout {
+            height: 20px;
+            spacing: 6px;
+            Label { text: "Alan Turing"; font-weight: 600; color: Refresh.strong; overflow: clip; }
+            Label { text: "alan@example.com"; horizontal-stretch: 1; color: Refresh.muted; }
+            Label { text: "Today, 11:42"; font-size: 12px; color: Refresh.muted; overflow: clip; }
+        }
+        Label { height: 20px; text: "to you, Grace Hopper"; font-size: 12px; color: Refresh.muted; }
+    }
+}
+
+component Body inherits Text {
+    font-size: 15px;
+    line-height-factor: 1.25;
+    color: Refresh.text;
+    wrap: word-wrap;
+}
+
+component Reader inherits Rectangle {
+    callback reply();
+    background: Refresh.reader;
+    VerticalLayout {
+        alignment: start;
+        // Glyphs without boxes: file, then mark. Reply is the one with a word.
+        HorizontalLayout {
+            height: Refresh.top;
+            padding-left: Refresh.gutter - 7px;
+            padding-right: Refresh.gutter;
+            padding-top: 12px;
+            padding-bottom: 12px;
+            spacing: 2px;
+            for icon in ["\u{E00C}", "\u{EC2A}", "\u{E4A6}", "\u{E4E4}"]: Ghost { icon: icon; }
+            HorizontalLayout {
+                padding: 8px;
+                padding-top: 7px;
+                padding-bottom: 7px;
+                Rectangle { width: 1px; background: Refresh.line; }
+            }
+            for icon in ["\u{E244}", "\u{E218}"]: Ghost { icon: icon; }
+            Rectangle { horizontal-stretch: 1; }
+            Ghost { icon: "\u{E266}"; }
+            Ghost { icon: "\u{E1FE}"; }
+            Rectangle { width: 6px; }
+            Button { text: "Reply all"; icon: "\u{E024}"; clicked => { root.reply(); } }
+        }
+        VerticalLayout {
+            padding-left: Refresh.gutter;
+            padding-right: Refresh.gutter;
+            padding-top: 12px;
+            spacing: 20px;
+            Text {
+                text: "Re: Planning the offsite";
+                font-family: Theme.heading-font;
+                font-size: 26px;
+                font-weight: 600;
+                letter-spacing: -0.3px;
+                color: Refresh.dark ? #f3eee4 : #1c2436;
+                wrap: word-wrap;
+            }
+            Sender { }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+                Attachment { name: "agenda.pdf"; size: "84 KB"; }
+                Attachment { name: "venue.jpg"; size: "1.2 MB"; }
+            }
+            Line { }
+            Body {
+                text: "Hi Robin, hi Grace,\n\nThe 14th works for me. I can take the early train and be in Utrecht by half past nine, so we could start at ten and still finish before dinner.\n\nI put a first agenda in the attachment. It leaves the afternoon open on purpose: last year the best hour was the one nobody had planned.\n\nOne question: does the venue have a second room? If not, I would rather split the group over two cafés than work around one table.\n\nAlan";
+            }
+        }
+    }
+}
+
+component Field inherits VerticalLayout {
+    in property <string> label;
+    in property <string> value;
+    HorizontalLayout {
+        height: 36px;
+        padding-left: Refresh.gutter;
+        padding-right: Refresh.gutter;
+        Label { width: 64px; text: root.label; color: Refresh.muted; }
+        Label { horizontal-stretch: 1; text: root.value; }
+        @children
+    }
+    HorizontalLayout {
+        padding-left: Refresh.gutter;
+        padding-right: Refresh.gutter;
+        Line { }
+    }
+}
+
+// The reply above the message it answers. The fields are Postvak's own TextInputs on hairlines, so std-widgets' blue
+// focus line is gone.
+component Composer inherits Rectangle {
+    callback close();
+    background: Refresh.reader;
+    VerticalLayout {
+        HorizontalLayout {
+            height: Refresh.top;
+            padding-left: Refresh.gutter;
+            padding-right: Refresh.gutter - 7px;
+            padding-top: 12px;
+            padding-bottom: 12px;
+            spacing: 4px;
+            Text {
+                text: "Reply";
+                font-family: Theme.heading-font;
+                font-size: 19px;
+                font-weight: 600;
+                color: Refresh.text;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Button { text: "Discard"; plain: true; ink: Refresh.muted; }
+            Button { text: "Save draft"; plain: true; }
+            Ghost { icon: "\u{E4F6}"; clicked => { root.close(); } }
+        }
+        Field { label: "From"; value: "robin@example.com"; Glyph { text: "\u{E136}"; font-size: 12px; } }
+        Field { label: "To"; value: "Alan Turing, Grace Hopper"; Label { text: "Cc  Bcc"; font-size: 12px; font-weight: 600; color: Refresh.muted; overflow: clip; } }
+        Field { label: "Subject"; value: "Re: Planning the offsite"; }
+        HorizontalLayout {
+            padding-left: Refresh.gutter;
+            padding-right: Refresh.gutter;
+            padding-top: 16px;
+            vertical-stretch: 1;
+            input := TextInput {
+                text: "Hi Alan,\n\nTen o'clock it is. The venue has a second room on the same floor, and I asked them to hold it for us until Wednesday.\n\nKeep the afternoon open.";
+                font-size: 15px;
+                color: Refresh.text;
+                text-cursor-width: 2px;
+                selection-background-color: Refresh.ink-tint;
+                selection-foreground-color: Refresh.text;
+                wrap: word-wrap;
+                single-line: false;
+            }
+        }
+        HorizontalLayout {
+            height: 56px;
+            padding: 12px;
+            padding-left: Refresh.gutter;
+            padding-right: Refresh.gutter;
+            spacing: 8px;
+            alignment: start;
+            Button { text: "Send"; icon: "\u{E398}"; primary: true; }
+            Button { text: "Attach…"; icon: "\u{E39A}"; plain: true; }
+        }
+        Line { }
+        // The original keeps to its sender and text while a reply is open above it.
+        VerticalLayout {
+            height: 224px;
+            padding-left: Refresh.gutter;
+            padding-right: Refresh.gutter;
+            padding-top: 20px;
+            spacing: 16px;
+            Sender { }
+            Rectangle {
+                clip: true;
+                Body {
+                    y: 0;
+                    width: parent.width;
+                    text: "Hi Robin, hi Grace,\n\nThe 14th works for me. I can take the early train and be in Utrecht by half past nine, so we could start at ten and still finish before dinner.\n\nI put a first agenda in the attachment. It leaves the afternoon open on purpose: last year the best hour was the one nobody had planned.";
+                }
+            }
+        }
+    }
+}
+
+struct Rule { on: bool, name: string, when: string, then: string, hits: string, last: string }
+
+component Code inherits Text {
+    font-family: Theme.mono-font;
+    font-size: 13px;
+    vertical-alignment: center;
+}
+
+component Rules inherits Rectangle {
+    property <[Rule]> rules: [
+        { on: true, name: "newsletters", when: "from contains \"news@\"", then: "archive", hits: "38", last: "Today" },
+        { on: true, name: "receipts", when: "subject contains \"receipt\"", then: "move to Receipts", hits: "6", last: "Yesterday" },
+        { on: true, name: "travel", when: "from contains \"northwind-rail\"", then: "move to Travel", hits: "2", last: "20 Dec" },
+        { on: false, name: "build-mail", when: "from contains \"ci@\"", then: "mark read, archive", hits: "0", last: "3 Nov" },
+    ];
+    background: Refresh.reader;
+    border-top-left-radius: 10px;
+    VerticalLayout {
+        alignment: start;
+        HorizontalLayout {
+            height: Refresh.top;
+            padding-left: Refresh.gutter;
+            padding-right: Refresh.gutter;
+            padding-top: 12px;
+            padding-bottom: 12px;
+            spacing: 8px;
+            Text {
+                text: "Rules";
+                font-family: Theme.heading-font;
+                font-size: 22px;
+                font-weight: 600;
+                color: Refresh.text;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Rectangle {
+                width: 220px;
+                border-radius: 8px;
+                background: Refresh.field;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    spacing: 8px;
+                    Glyph { text: "\u{E30C}"; font-size: 15px; color: Refresh.muted; }
+                    Label { text: "Filter rules"; horizontal-stretch: 1; color: Refresh.muted; }
+                }
+            }
+            Button { text: "Open rules.toml"; }
+            Button { text: "New rule"; }
+        }
+        // The proposal: what it says, what it would do, then the lines it adds.
+        HorizontalLayout {
+            padding-left: Refresh.gutter;
+            padding-right: Refresh.gutter;
+            padding-top: 12px;
+            Rectangle {
+                border-radius: 10px;
+                background: Refresh.dark ? #20242f : #f6f1e7;
+                HorizontalLayout {
+                    padding: 24px;
+                    spacing: 32px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: space-between;
+                        spacing: 16px;
+                        VerticalLayout {
+                            spacing: 8px;
+                            Label { text: "Claude suggests a rule"; font-weight: 600; color: Refresh.accent; }
+                            Text {
+                                text: "Delete mail with “verification code” in the subject, in every inbox";
+                                font-family: Theme.heading-font;
+                                font-size: 21px;
+                                font-weight: 600;
+                                color: Refresh.text;
+                                wrap: word-wrap;
+                            }
+                            Text {
+                                text: "On the mail you have now it would delete 1 message: “Your verification code”, 21 Dec. Nothing is deleted yet; the rule runs on new mail once you approve it.";
+                                line-height-factor: 1.2;
+                                color: Refresh.secondary;
+                                wrap: word-wrap;
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 8px;
+                            Button { text: "Approve rule"; primary: true; }
+                            Button { text: "Edit first"; }
+                            Button { text: "Reject"; plain: true; }
+                        }
+                    }
+                    Rectangle {
+                        width: 440px;
+                        border-radius: 8px;
+                        background: Refresh.dark ? #0f121c : #1c2436;
+                        VerticalLayout {
+                            padding: 16px;
+                            padding-left: 20px;
+                            Code { height: 28px; text: "rules.toml, 6 lines added"; font-family: Theme.text-font; font-size: 12px; color: #a8adbd; vertical-alignment: top; }
+                            Code { height: 22px; text: "[[rules]]"; color: #f3b39d; }
+                            for pair in [
+                                { k: "name", v: "\"codes\"" },
+                                { k: "enabled", v: "false" },
+                                { k: "proposed_by", v: "\"agent\"" },
+                                { k: "match.subject", v: "{ contains = \"verification code\" }" },
+                                { k: "actions.delete", v: "true" },
+                            ]: HorizontalLayout {
+                                height: 22px;
+                                alignment: start;
+                                Code { text: pair.k; color: #9fb6e6; }
+                                Code { text: " = "; color: #a8adbd; }
+                                Code { text: pair.v; color: #9ccb8f; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            padding-left: Refresh.gutter;
+            padding-right: Refresh.gutter;
+            padding-top: 24px;
+            HorizontalLayout {
+                height: 32px;
+                spacing: 16px;
+                Label { width: 48px; text: "On"; font-size: 12px; font-weight: 600; color: Refresh.muted; }
+                Label { width: 140px; text: "Name"; font-size: 12px; font-weight: 600; color: Refresh.muted; }
+                Label { horizontal-stretch: 1; preferred-width: 0px; text: "When"; font-size: 12px; font-weight: 600; color: Refresh.muted; }
+                Label { width: 170px; text: "Then"; font-size: 12px; font-weight: 600; color: Refresh.muted; }
+                Label { width: 90px; text: "Last 30 days"; font-size: 12px; font-weight: 600; color: Refresh.muted; horizontal-alignment: right; }
+                Label { width: 100px; text: "Last fired"; font-size: 12px; font-weight: 600; color: Refresh.muted; horizontal-alignment: right; }
+            }
+            Line { }
+            for rule in root.rules: VerticalLayout {
+                HorizontalLayout {
+                    height: 44px;
+                    spacing: 16px;
+                    VerticalLayout {
+                        width: 48px;
+                        alignment: center;
+                        HorizontalLayout {
+                            alignment: start;
+                            Rectangle {
+                                width: 34px;
+                                height: 20px;
+                                border-radius: 10px;
+                                background: rule.on ? (Refresh.dark ? #6f86bd : #1c2436) : Refresh.dark ? #3a4055 : #cfc7b6;
+                                Rectangle { x: rule.on ? 17px : 3px; y: 3px; width: 14px; height: 14px; border-radius: 7px; background: white; }
+                            }
+                        }
+                    }
+                    Code { width: 140px; text: rule.name; font-weight: 500; color: rule.on ? Refresh.text : Refresh.muted; }
+                    Label { horizontal-stretch: 1; preferred-width: 0px; text: rule.when; color: rule.on ? Refresh.text : Refresh.muted; }
+                    Label { width: 170px; text: rule.then; color: rule.on ? Refresh.text : Refresh.muted; }
+                    Label { width: 90px; text: rule.hits; color: Refresh.secondary; horizontal-alignment: right; }
+                    Label { width: 100px; text: rule.last; color: Refresh.secondary; horizontal-alignment: right; }
+                }
+                Line { }
+            }
+            Label { height: 40px; text: "Rules run from top to bottom on mail that arrives after they are turned on. Drag a row to change the order."; font-size: 12px; color: Refresh.muted; }
+        }
+    }
+}
+
+export component Mockup inherits Window {
+    // 1 inbox, 2 reply, 3 rules.
+    in-out property <int> screen: 1;
+    in-out property <bool> dark <=> Refresh.dark;
+    in-out property <bool> ink-frame <=> Refresh.ink-frame;
+    // The list has the keyboard; else the reader.
+    in-out property <bool> list-active: true;
+    in-out property <length> list-width: 440px;
+
+    title: "Postvak, visual refresh mockup";
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    background: Refresh.dark ? Refresh.frame : #efe9dc;
+    default-font-family: Theme.text-font;
+    default-font-size: Theme.text-size;
+    forward-focus: keys;
+
+    function scheme() {
+        StdPalette.color-scheme = root.dark ? ColorScheme.dark : ColorScheme.light;
+    }
+    init => { root.scheme(); }
+    changed dark => { root.scheme(); }
+
+    MenuBar {
+        Menu { title: "File"; MenuItem { title: "New message"; } }
+        Menu { title: "Edit"; MenuItem { title: "Select all"; } }
+        Menu { title: "Message"; MenuItem { title: "Reply"; } }
+        Menu { title: "View"; MenuItem { title: "Theme"; } }
+        Menu { title: "Mailbox"; MenuItem { title: "Sync now"; } }
+        Menu { title: "Help"; MenuItem { title: "Keys"; } }
+    }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == "1" { root.screen = 1; return accept; }
+            if event.text == "2" { root.screen = 2; return accept; }
+            if event.text == "3" { root.screen = 3; return accept; }
+            if event.text == "t" { root.dark = !root.dark; return accept; }
+            if event.text == "f" { root.ink-frame = !root.ink-frame; return accept; }
+            if event.text == Key.Tab { root.list-active = !root.list-active; return accept; }
+            reject
+        }
+        Rectangle { background: Refresh.frame; }
+        HorizontalLayout {
+            Folders { width: 220px; rules: root.screen == 3; }
+            // One sheet to the window's right and bottom edges, in place of two cards with gaps around them.
+            Rectangle {
+                background: root.screen == 3 ? Refresh.reader : Refresh.list;
+                border-top-left-radius: 10px;
+                if root.screen != 3: HorizontalLayout {
+                    List {
+                        width: root.list-width;
+                        background: transparent;
+                        active: root.list-active && root.screen == 1;
+                        review => { root.screen = 3; }
+                        picked => { root.screen = 1; root.list-active = true; }
+                    }
+                    Rectangle { width: 1px; background: Refresh.line; }
+                    if root.screen == 1: Reader { reply => { root.screen = 2; } }
+                    if root.screen == 2: Composer { close => { root.screen = 1; } }
+                }
+                if root.screen == 3: Rules { }
+            }
+        }
+    }
+}
