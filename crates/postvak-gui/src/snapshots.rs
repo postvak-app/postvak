@@ -27,6 +27,8 @@ fn utc() -> bool {
 
 /// Compares the window with `tests/snapshots/{name}.png`.
 fn snapshot(open: &Open, name: &str) {
+    // The New message button names Cmd on macOS; the pictures show the other key everywhere.
+    open.window().set_new_mail_key("Ctrl N".into());
     open.tick();
     // Past every fade, such as a dialog's as it opens: one period of the syncing pulse, so the pulse shows as before.
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(2));
@@ -552,8 +554,16 @@ fn search_snippet_dark() {
 fn inbox_filtered() {
     let (_fx, open, _wires) = inbox("light");
     open.window().invoke_list_filter_clicked(1);
-    assert_eq!(open.find("Clear filter").len(), 1);
     snapshot(&open, "gui_inbox_filtered");
+}
+
+/// A list too narrow for the filter tabs: the funnel, and the chosen filter as a chip.
+#[test]
+fn inbox_filtered_narrow() {
+    let (_fx, open, _wires) = inbox("light");
+    open.window().set_list_width(super::list::MIN_WIDTH);
+    open.window().invoke_list_filter_clicked(1);
+    snapshot(&open, "gui_inbox_filtered_narrow");
 }
 
 #[test]
@@ -1376,7 +1386,7 @@ fn edge(open: &Open, label: &str) -> (f32, f32) {
 #[test]
 fn the_inbox_lines_up_on_the_grid() {
     let (_fx, open, _wires) = inbox("light");
-    let (_, inset, pad, _) = grid(&open);
+    let (_, _, pad, _) = grid(&open);
     let window = open.window();
     let theme = slint::ComponentHandle::global::<super::ui::Theme>(&window);
     let title = open
@@ -1384,18 +1394,18 @@ fn the_inbox_lines_up_on_the_grid() {
         .into_iter()
         .map(|e| e.absolute_position().x)
         .fold(0.0, f32::max);
-    assert_eq!(
-        edge(&open, "Search").0,
-        title,
-        "the search field over the list title"
-    );
+    let search = edge(&open, "Search").0;
     let list = open.get(&row(&open, "Your receipt for order 1042"));
     assert_eq!(
-        list.absolute_position().x - pad,
-        title - inset,
-        "the rows sit in from the list's edge"
+        list.absolute_position().x,
+        search,
+        "the rows under the search field"
     );
-    // The canvas tops them alike: the 32px groups and the 36px field.
+    assert_eq!(
+        title,
+        search + pad * 3.0 / 2.0,
+        "the title over the rows' content"
+    );
     let top = |label: &str| {
         open.get(&open.labels_containing(label).remove(0))
             .absolute_position()
@@ -1415,8 +1425,8 @@ fn the_inbox_lines_up_on_the_grid() {
     assert_eq!(rules.size().height, theme.get_folder_row(), "folder row");
     let pitch = activity.absolute_position().y - rules.absolute_position().y;
     assert_eq!(pitch, theme.get_folder_row(), "folder rows touch");
-    // The account's dot, `pad * 3 / 4` wide, stands over the folder glyphs and its name follows a pad later.
-    let after_dot = rules.absolute_position().x + pad + pad * 3.0 / 4.0 + pad;
+    // The account's dot is centred over the folder glyphs, so its name stands over the folders' names.
+    let after_dot = rules.absolute_position().x + pad + theme.get_icon() + pad * 5.0 / 4.0;
     let heading = open.get("work").absolute_position().x;
     assert_eq!(
         heading, after_dot,
@@ -1427,7 +1437,7 @@ fn the_inbox_lines_up_on_the_grid() {
     assert_eq!(
         edge(&open, "Your receipt for order 1042"),
         row,
-        "the focus outline moves no content"
+        "the keyboard leaving the list moves no content"
     );
 }
 
@@ -1463,13 +1473,13 @@ fn unread_dot(open: &Open, label: &str) -> slint::Color {
     let at = element.absolute_position();
     let list_row =
         slint::ComponentHandle::global::<super::ui::Theme>(&open.window()).get_list_row();
-    // Below the row's heading strip, if it has one: after the padding, the avatar and a gap, on the first line.
+    // Below the row's heading strip, if it has one: at the end of the second line, a gap before the row's edge.
     let strip = element.size().height - list_row;
     let line = pad * 5.0 / 2.0;
     pixel(
         open,
-        at.x + pad * 3.0 / 2.0 + pad * 4.0 + pad * 3.0 / 2.0 + 3.5,
-        at.y + strip + (list_row - 3.0 * line) / 2.0 + line / 2.0,
+        at.x + element.size().width - pad * 3.0 / 2.0 - pad / 2.0,
+        at.y + strip + (list_row + line) / 2.0,
     )
 }
 
@@ -1529,7 +1539,9 @@ fn row(open: &Open, text: &str) -> String {
 #[test]
 fn hovering_a_row_fades_in_and_selecting_it_shows_at_once() {
     let (_fx, open, _wires) = inbox("light");
-    let pane = slint::ComponentHandle::global::<super::ui::Theme>(&open.window()).get_pane();
+    let window = open.window();
+    let theme = slint::ComponentHandle::global::<super::ui::Theme>(&window);
+    let pane = theme.get_pane();
     let row = &open
         .labels_containing("Your receipt for order 1042")
         .remove(0);
@@ -1552,8 +1564,15 @@ fn hovering_a_row_fades_in_and_selecting_it_shows_at_once() {
     open.tap(row);
     assert_eq!(
         row_fill(&open, row),
-        pane.selected,
+        theme.get_cursor(),
         "selection does not wait for a fade"
+    );
+    open.with(|live| live.app.focus = Focus::Body);
+    open.tick();
+    assert_eq!(
+        row_fill(&open, row),
+        pane.selected,
+        "a tint once the reader has the keyboard"
     );
 }
 
@@ -1701,11 +1720,11 @@ fn switching_views_shows_the_rows_at_once() {
 
 /// The sizes the layout holds at: the narrowest window its panes allow, the default, wide.
 fn sizes(open: &Open) -> [(f32, f32); 3] {
-    let (_, _, pad, _) = grid(open);
     let window = open.window();
     let panes = window.get_folders_width() + window.get_list_width() + window.get_list_min_width();
     [
-        (2.0 * pad + panes, 600.0),
+        // A hairline between the list and the reader.
+        (panes + 1.0, 600.0),
         (1280.0, 800.0),
         (1920.0, 1200.0),
     ]
@@ -1841,6 +1860,8 @@ fn rows_and_buttons_keep_the_grid_at_every_size() {
 fn content_sits_inset_from_its_pane_at_every_size() {
     let (_fx, open, _wires) = inbox("light");
     let (_, inset, pad, _) = grid(&open);
+    let window = open.window();
+    let theme = slint::ComponentHandle::global::<super::ui::Theme>(&window);
     for size in sizes(&open) {
         resize(&open, size);
         let folders = one(&open, "FolderPane");
@@ -1856,10 +1877,13 @@ fn content_sits_inset_from_its_pane_at_every_size() {
         let headings = all(&open, "Heading");
         let heading = |label: &str| headings.iter().find(|h| h.label == label).unwrap().left;
         let (list, body) = (one(&open, "ListPane"), one(&open, "BodyPane"));
-        assert_eq!(heading("Inbox") - list.left, inset, "{size:?}: list title");
+        // The search field a little less than the inset; the title over the rows' content.
+        let edge = pad * 3.0 / 2.0;
+        let title = heading("Inbox") - list.left;
+        assert_eq!(title, 2.0 * edge, "{size:?}: list title");
         let search = labelled(&open, "Search");
-        assert_eq!(search.left - list.left, inset, "{size:?}: search");
-        assert_eq!(list.right() - search.right(), inset, "{size:?}: search");
+        assert_eq!(search.left - list.left, edge, "{size:?}: search");
+        assert_eq!(list.right() - search.right(), edge, "{size:?}: search");
         // The reader's margin widens once there is room for it.
         let subject = all(&open, "TextInput")
             .into_iter()
@@ -1870,12 +1894,9 @@ fn content_sits_inset_from_its_pane_at_every_size() {
             [inset, 2.0 * inset].contains(&margin),
             "{size:?}: subject at {margin}"
         );
-        let archive = labelled(&open, "Archive message").left;
-        assert_eq!(
-            archive - body.left,
-            margin,
-            "{size:?}: the reader's actions"
-        );
+        let archive = labelled(&open, "Archive message");
+        let glyph = archive.left + (archive.width - theme.get_icon()) / 2.0;
+        assert_eq!(glyph - body.left, margin, "{size:?}: the reader's actions");
         let source = labelled(&open, "More actions").right();
         assert!(
             body.right() - source >= margin,

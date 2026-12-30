@@ -24,7 +24,7 @@ pub(crate) type Rgb = [f32; 3];
 pub(crate) type Rgba = [f32; 4];
 
 /// The dark page behind a message, `Theme.night.background`: a white page becomes this.
-pub(crate) const PAGE: Rgb = rgb8(0x16, 0x18, 0x1f);
+pub(crate) const PAGE: Rgb = rgb8(0x1b, 0x1e, 0x27);
 /// Links that no longer read on the dark page, `Theme.night.accent`.
 pub(crate) const LINK: Rgb = rgb8(0xf3, 0xb3, 0x9d);
 /// WCAG AA for body text.

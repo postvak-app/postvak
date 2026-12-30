@@ -32,6 +32,7 @@ pub(crate) enum Entry {
 /// A row that opens a view: All inboxes, a folder, or one of the views pinned at the bottom.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct FolderEntry {
+    /// Its glyph, or empty for a plain folder inside another.
     pub icon: &'static str,
     pub label: String,
     /// The unread count shown on the right, grouped.
@@ -241,7 +242,8 @@ fn account_entries(app: &App, index: usize, account: &Account) -> Vec<Entry> {
         let (count, name) = count_and_name(&label, unread);
         let view = row.folder.as_deref().map(open);
         entries.push(Entry::Folder(FolderEntry {
-            icon: icons::FOLDER,
+            // A plain folder inside another shows by its indent alone.
+            icon: if row.depth == 0 { icons::FOLDER } else { "" },
             label,
             count,
             name,

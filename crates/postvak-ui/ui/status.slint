@@ -1,7 +1,7 @@
 // The foot of the folder pane: the sync line that matters most, the sync button and the update link. `status.rs` picks
 // and words the line.
 import { Theme } from "theme.slint";
-import { IconButton, TextButton } from "common.slint";
+import { Hairline, IconButton, TextButton } from "common.slint";
 
 export enum Dot { none, failed, up-to-date, offline }
 
@@ -85,13 +85,15 @@ export component StatusBar inherits VerticalLayout {
     padding-bottom: Theme.pad / 2;
     spacing: Theme.pad / 2;
 
-    // A card on the frame: the headline beside its dot, the line under it, the sync button at the end.
+    // Under a hairline: the headline after its dot, the line under it, the sync button at the end.
     Rectangle {
-        border-radius: Theme.pad;
-        background: Theme.frame.faint;
+        Hairline {
+            y: 0;
+            palette: Theme.frame;
+        }
         HorizontalLayout {
-            padding-left: 5 * Theme.pad / 4;
-            padding-right: Theme.pad / 2;
+            padding-left: Theme.pad;
+            padding-right: 0;
             padding-top: Theme.pad;
             padding-bottom: Theme.pad;
             spacing: Theme.pad / 2;
@@ -103,21 +105,21 @@ export component StatusBar inherits VerticalLayout {
                 accessible-description: root.detail;
                 accessible-action-default => { root.line.outbox ? root.open-outbox() : root.toggle-history(); }
                 Tooltip { text: @markdown("\{root.detail}"); }
-                // Under the text, in the card's padding, so the lines do not move when a fetch starts.
+                // Under the text, in the row's padding, so the lines do not move when a fetch starts.
                 Meter {
                     y: parent.height + Theme.pad / 4;
                     width: parent.width;
                     progress: root.line.progress;
                 }
-                VerticalLayout {
-                    alignment: center;
-                    spacing: Theme.pad / 4;
-                    HorizontalLayout {
-                        spacing: 3 * Theme.pad / 4;
+                HorizontalLayout {
+                    spacing: 5 * Theme.pad / 4;
+                    // The dot, centred on the folders' glyphs and on the first line.
+                    Rectangle {
+                        width: Theme.icon;
                         Rectangle {
+                            y: root.line.headline != "" ? (headline.height - self.height) / 2 : (parent.height - self.height) / 2;
                             width: 7px;
                             height: self.width;
-                            y: (parent.height - self.height) / 2;
                             border-radius: self.width / 2;
                             // Green once up to date, pulsing while a sync runs, quiet when offline; only a failure
                             // gets a ring.
@@ -130,9 +132,12 @@ export component StatusBar inherits VerticalLayout {
                                 easing: ease-out;
                             }
                         }
-                        Text {
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: Theme.pad / 4;
+                        headline := Text {
                             accessible-role: none;
-                            horizontal-stretch: 1;
                             text: root.line.headline != "" ? root.line.headline : root.line.text;
                             font-size: Theme.small-size;
                             font-weight: root.line.headline != "" ? 600 : 500;
@@ -140,17 +145,17 @@ export component StatusBar inherits VerticalLayout {
                             vertical-alignment: center;
                             overflow: elide;
                         }
-                    }
-                    if root.line.headline != "": Text {
-                        accessible-role: none;
-                        text: root.line.text;
-                        font-size: Theme.caps-size;
-                        color: root.line.failed ? Theme.frame.error : Theme.frame.muted;
-                        animate color {
-                            duration: Theme.state-fade;
-                            easing: ease-out;
+                        if root.line.headline != "": Text {
+                            accessible-role: none;
+                            text: root.line.text;
+                            font-size: Theme.caps-size;
+                            color: root.line.failed ? Theme.frame.error : Theme.frame.muted;
+                            animate color {
+                                duration: Theme.state-fade;
+                                easing: ease-out;
+                            }
+                            overflow: elide;
                         }
-                        overflow: elide;
                     }
                 }
             }

@@ -235,14 +235,7 @@ impl Model for ListModel {
             marked,
             arrived,
             name: name.into(),
-            today: section == "Today",
-            // Small capitals, as the website's eyebrows; "Close matches" keeps its own case.
-            section: if section == list::CLOSE_MATCHES {
-                section
-            } else {
-                section.to_uppercase()
-            }
-            .into(),
+            section: section.into(),
         })
     }
 

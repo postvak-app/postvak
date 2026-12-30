@@ -3,8 +3,8 @@
 
 /// Height of buttons and fields, and the width of icon buttons.
 pub(crate) const CONTROL: f32 = 28.0;
-/// Height of a message in the list: the sender and date, the subject, then the body's start.
-pub(crate) const LIST_ROW: f32 = 80.0;
+/// Height of a message in the list: the sender and date, then the subject and the body's start.
+pub(crate) const LIST_ROW: f32 = 60.0;
 /// Height of one line of text in the grid; the Rust side only checks it against the theme.
 #[cfg(test)]
 pub(crate) const ROW: f32 = 24.0;
@@ -39,8 +39,8 @@ mod tests {
     use super::*;
     use crate::ui::{Palette, StartupWindow, Theme};
 
-    /// The four palettes as the window has them: the panes light and dark, the frame light and dark.
-    fn palettes() -> [Palette; 4] {
+    /// The palettes as the window has them: the panes light and dark, the frame light and dark, the light theme's ink.
+    fn palettes() -> [Palette; 5] {
         crate::test_support::headless();
         let window = StartupWindow::new().unwrap();
         let theme = window.global::<Theme>();
@@ -49,6 +49,7 @@ mod tests {
             theme.get_night(),
             theme.get_frame_day(),
             theme.get_frame_night(),
+            theme.get_ink_day(),
         ]
     }
 
@@ -100,6 +101,32 @@ mod tests {
             for fill in fills.iter() {
                 let ratio = contrast(heading, fill);
                 assert!(ratio >= 4.5, "dark {dark}: {fill:?} {ratio}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_cursor_row_and_the_proposal_line_carry_their_text_in_both_modes() {
+        crate::test_support::headless();
+        let window = StartupWindow::new().unwrap();
+        let theme = window.global::<Theme>();
+        for dark in [false, true] {
+            theme.set_preference(if dark {
+                crate::ui::ThemePreference::Dark
+            } else {
+                crate::ui::ThemePreference::Light
+            });
+            let (cursor, notice, pane) = (theme.get_cursor(), theme.get_notice(), theme.get_pane());
+            let pairs = [
+                ("text on the cursor", theme.get_on_cursor(), cursor),
+                ("muted on the cursor", theme.get_on_cursor_muted(), cursor),
+                ("marks on the cursor", theme.get_cursor_mark(), cursor),
+                ("text on the notice", pane.text, notice),
+                ("Review on the notice", pane.accent, notice),
+            ];
+            for (what, ink, behind) in pairs {
+                let ratio = contrast(ink, behind);
+                assert!(ratio >= 4.5, "dark {dark}: {what} {ratio}");
             }
         }
     }

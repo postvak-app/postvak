@@ -1863,6 +1863,34 @@ mod tests {
     }
 
     #[test]
+    fn the_composer_scrolls_to_keep_the_cursor_in_view() {
+        use i_slint_backend_testing::ElementHandle;
+        let (_fx, open) = replying_in_the_window();
+        let lines = vec!["line"; 80].join("\n");
+        open.tap("Your text");
+        open.get("Your text").set_accessible_value(lines.as_str());
+        open.tick();
+        let (top, bottom) = open.span("Your text");
+        let window = open.window();
+        // Where the text itself starts, which goes above the field as it scrolls down.
+        let start = || {
+            let inputs = ElementHandle::find_by_element_type_name(&window, "TextInput");
+            let tall = inputs.filter(|e| e.size().height > bottom - top);
+            tall.map(|e| e.absolute_position().y)
+                .fold(f32::MAX, f32::min)
+        };
+        open.press(&["up"; 90].join(" "));
+        open.tick();
+        assert_eq!(start(), top, "the first line shows");
+        open.press(&["down"; 90].join(" "));
+        open.tick();
+        assert!(start() < top - 1000.0, "{} from {top}", start());
+        open.press(&["up"; 90].join(" "));
+        open.tick();
+        assert_eq!(start(), top, "and shows again");
+    }
+
+    #[test]
     fn ctrl_enter_sends_from_the_composer() {
         use slint::platform::{Key, WindowEvent};
         let (_fx, open) = replying_in_the_window();
