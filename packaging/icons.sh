@@ -10,7 +10,6 @@
 #   assets/icon.png                     512x512 window icon, transparent background
 #   assets/tray.png                     the macOS menu bar glyph from assets/tray.svg, a template image
 #   assets/hicolor/<s>x<s>/apps/<id>.png  Linux icon theme sizes 16..512
-#   assets/hicolor/scalable/apps/<id>.svg a copy of icon.svg
 #   assets/macos.iconset/icon_*.png     Apple's icon grid: the tile is 824/1024 of
 #                                       the canvas, centred, with a transparent
 #                                       margin. Committed so a macOS runner can
@@ -42,8 +41,6 @@ rm -rf "$assets/hicolor"
 for s in 16 24 32 48 64 128 256 512; do
     render "$svg" "$s" "$assets/hicolor/${s}x${s}/apps/$app_id.png"
 done
-mkdir -p "$assets/hicolor/scalable/apps"
-cp "$svg" "$assets/hicolor/scalable/apps/$app_id.svg"
 
 # Apple grid: widen the 120-unit viewBox so the tile is 824/1024 of it.
 # side = 120 * 1024 / 824 = 15360/103, margin = (side - 120) / 2 = 1500/103.

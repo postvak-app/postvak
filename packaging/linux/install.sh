@@ -27,6 +27,8 @@ if $uninstall; then
     rm -f "$prefix"/icons/hicolor/*/apps/"$app_id".png "$prefix/icons/hicolor/scalable/apps/$app_id.svg"
 else
     install -Dm644 "$here/$app_id.desktop" "$desktop"
+    # A desktop can prefer a scalable icon from an older install to the PNGs.
+    rm -f "$prefix/icons/hicolor/scalable/apps/$app_id.svg"
     for icon in "$icons"/*/apps/"$app_id".*; do
         size=$(basename "$(dirname "$(dirname "$icon")")")
         install -Dm644 "$icon" "$prefix/icons/hicolor/$size/apps/$(basename "$icon")"
