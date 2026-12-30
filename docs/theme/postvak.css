@@ -1,9 +1,9 @@
-/* Inkt: the brand's ink-blue sidebar with paper panes for light and near-black panes for dark; vermilion marks the active page and links. Every built-in theme maps to one of the two. */
+/* Duif: paper sidebar and panes for light, near-black for dark; the green of the pigeon's neck marks the active page and links. Every built-in theme maps to one of the two. */
 
 @font-face {
-    font-family: "Bricolage Grotesque";
-    font-weight: 600;
-    src: url("../fonts/BricolageGrotesque-SemiBold.ttf") format("truetype");
+    font-family: "Gabarito";
+    font-weight: 700;
+    src: url("../fonts/Gabarito-Bold.ttf") format("truetype");
 }
 
 .ayu, .coal, .navy {
@@ -12,14 +12,14 @@
     --sidebar-bg: #0f121c;
     --sidebar-fg: #f3eee4;
     --sidebar-non-existant: #8d93a6;
-    --sidebar-active: #f08a68;
+    --sidebar-active: #3fd6b0;
     --sidebar-spacer: #2b3650;
-    --sidebar-header-border-color: #f08a68;
+    --sidebar-header-border-color: #3fd6b0;
     --scrollbar: #2b3042;
     --icons: #9b9aa4;
-    --icons-hover: #f3b39d;
-    --links: #f3b39d;
-    --inline-code-color: #f3b39d;
+    --icons-hover: #3fd6b0;
+    --links: #3fd6b0;
+    --inline-code-color: #3fd6b0;
     --theme-popup-bg: #0f1117;
     --theme-popup-border: #2b3042;
     --theme-hover: #20242f;
@@ -36,10 +36,10 @@
     --searchresults-header-fg: #9b9aa4;
     --searchresults-border-color: #2b3042;
     --searchresults-li-bg: #20242f;
-    --search-mark-bg: #c94420;
-    --footnote-highlight: #c94420;
+    --search-mark-bg: #08705d;
+    --footnote-highlight: #08705d;
     --overlay-bg: rgba(10, 12, 18, 0.6);
-    --blockquote-note-color: #f3b39d;
+    --blockquote-note-color: #aeb8e8;
     --blockquote-tip-color: #9ccb8f;
     --blockquote-important-color: #e6b85c;
     --blockquote-warning-color: #e6b85c;
@@ -48,18 +48,18 @@
 
 .light, .rust, html:not(.js) {
     --bg: #faf7f1;
-    --fg: #1c2436;
-    --sidebar-bg: #1c2436;
-    --sidebar-fg: #f3eee4;
-    --sidebar-non-existant: #8d93a6;
-    --sidebar-active: #f08a68;
-    --sidebar-spacer: #2b3650;
-    --sidebar-header-border-color: #f08a68;
+    --fg: #1f1f4a;
+    --sidebar-bg: #efe9dc;
+    --sidebar-fg: #1f1f4a;
+    --sidebar-non-existant: #5e5d67;
+    --sidebar-active: #08705d;
+    --sidebar-spacer: #dcd4c2;
+    --sidebar-header-border-color: #08705d;
     --scrollbar: #dcd6c9;
     --icons: #6b6a75;
-    --icons-hover: #b83d1c;
-    --links: #b83d1c;
-    --inline-code-color: #b83d1c;
+    --icons-hover: #08705d;
+    --links: #08705d;
+    --inline-code-color: #08705d;
     --theme-popup-bg: #f3eee4;
     --theme-popup-border: #dcd6c9;
     --theme-hover: #ebe5d9;
@@ -71,15 +71,15 @@
     --table-alternate-bg: #f3eee4;
     --searchbar-border-color: #dcd6c9;
     --searchbar-bg: #fffdf9;
-    --searchbar-fg: #1c2436;
+    --searchbar-fg: #1f1f4a;
     --searchbar-shadow-color: #dcd6c9;
     --searchresults-header-fg: #6b6a75;
     --searchresults-border-color: #dcd6c9;
     --searchresults-li-bg: #ebe5d9;
     --search-mark-bg: #f5c16c;
     --footnote-highlight: #f5c16c;
-    --overlay-bg: rgba(28, 36, 54, 0.3);
-    --blockquote-note-color: #b83d1c;
+    --overlay-bg: rgba(31, 31, 74, 0.3);
+    --blockquote-note-color: #3f3f86;
     --blockquote-tip-color: #2e6b3a;
     --blockquote-important-color: #8c6720;
     --blockquote-warning-color: #8a5a00;
@@ -90,8 +90,8 @@
 .light .hljs, .rust .hljs, html:not(.js) .hljs { background: #f3eee4; }
 
 h1, h2, h3, h4 {
-    font-family: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
-    font-weight: 600;
+    font-family: "Gabarito", "Helvetica Neue", Arial, sans-serif;
+    font-weight: 700;
     letter-spacing: -0.01em;
 }
 
