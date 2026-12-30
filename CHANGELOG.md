@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0](https://github.com/postvak-app/postvak/compare/v0.19.0...v0.20.0) - 2026-12-30
+
+### Added
+
+- *(gui)* Duif colours and Gabarito headings ([#613](https://github.com/postvak-app/postvak/pull/613))
+- *(brand)* the Duif icon ([#612](https://github.com/postvak-app/postvak/pull/612))
+- *(gui)* visual refresh with a paper frame ([#607](https://github.com/postvak-app/postvak/pull/607))
+
+### Fixed
+
+- *(deps)* update zbus and zvariant for three security advisories ([#611](https://github.com/postvak-app/postvak/pull/611))
+- *(deps)* update lettre and serde_json for eight security advisories ([#608](https://github.com/postvak-app/postvak/pull/608))
+
+### Other
+
+- *(brand)* Duif logo, link preview and docs theme ([#614](https://github.com/postvak-app/postvak/pull/614))
+- *(deps)* bump the cargo group across 1 directory with 12 updates ([#605](https://github.com/postvak-app/postvak/pull/605))
+- *(deps)* bump rust-toolchain from 1.100 to 1.101 ([#610](https://github.com/postvak-app/postvak/pull/610))
+- *(deps)* bump the actions group across 1 directory with 3 updates ([#609](https://github.com/postvak-app/postvak/pull/609))
+- give each docs page its own description and canonical URL ([#606](https://github.com/postvak-app/postvak/pull/606))
+- *(deps)* bump mise tools, cargo-dist 0.34.0 and Cargo.lock ([#597](https://github.com/postvak-app/postvak/pull/597))
+
 ## [0.19.0](https://github.com/postvak-app/postvak/compare/v0.18.0...v0.19.0) - 2026-11-17
 
 ### Added
