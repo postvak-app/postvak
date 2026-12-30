@@ -1298,16 +1298,15 @@ mod tests {
         };
         assert!(FONTS.with_borrow(Option::is_some));
         // What a mail's `@font-face` registers goes into its document's copy, not the cached one.
-        let font =
-            include_bytes!("../../../postvak-ui/assets/fonts/BricolageGrotesque-SemiBold.ttf");
+        let font = include_bytes!("../../../postvak-ui/assets/fonts/Gabarito-Bold.ttf");
         first
             .collection
             .register_fonts(Blob::new(Arc::new(font.as_slice()) as _), None);
-        assert!(first.collection.family_id("Bricolage Grotesque").is_some());
+        assert!(first.collection.family_id("Gabarito").is_some());
         let Some(mut next) = fonts() else {
             panic!("no fonts");
         };
-        assert_eq!(next.collection.family_id("Bricolage Grotesque"), None);
+        assert_eq!(next.collection.family_id("Gabarito"), None);
         assert!(next.collection.family_id("Hanken Grotesk").is_some());
     }
 
