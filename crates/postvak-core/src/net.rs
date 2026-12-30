@@ -33,6 +33,17 @@ fn public_name(name: &str) -> bool {
             .any(|suffix| name == *suffix || name.ends_with(&format!(".{suffix}")))
 }
 
+/// Where every HTTP agent's settings start. ureq panics on HTTPS unless it is given a crypto provider.
+pub fn http_config() -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
+    #[expect(
+        deprecated,
+        reason = "ring lacks post-quantum algorithms; aws-lc-rs has them, but needs a C toolchain"
+    )]
+    let ring = std::sync::Arc::new(rustls::crypto::ring::default_provider());
+    let tls = ureq::tls::TlsConfig::builder().unversioned_rustls_crypto_provider(ring);
+    ureq::Agent::config_builder().tls_config(tls.build())
+}
+
 /// An HTTP agent that connects only to routable addresses: it checks every address a name resolves to and connects to
 /// the one it checked, so neither a name pointing inward nor DNS rebinding reaches the reader's network. No proxy, as
 /// a proxy would resolve the name itself.
@@ -172,12 +183,21 @@ mod tests {
             }
         });
         let url = format!("http://localhost:{port}/");
-        let agent = public_agent(ureq::Agent::config_builder());
+        let agent = public_agent(http_config());
         assert!(matches!(
             agent.get(&url).call(),
             Err(ureq::Error::HostNotFound)
         ));
         // The same request through a plain agent is answered, so the refusal is the resolver's.
         assert_eq!(ureq::get(&url).call().unwrap().status(), 200);
+    }
+
+    #[test]
+    fn an_https_request_has_a_crypto_provider() {
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("https://{}/", server.local_addr().unwrap());
+        std::thread::spawn(move || drop(server.accept()));
+        let agent = http_config().build().new_agent();
+        assert!(agent.get(&url).call().is_err());
     }
 }

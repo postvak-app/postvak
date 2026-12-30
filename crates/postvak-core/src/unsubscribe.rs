@@ -4,7 +4,7 @@ use std::time::Duration;
 use serde::Serialize;
 
 use crate::message::header_value;
-use crate::net::{public, public_agent};
+use crate::net::{http_config, public, public_agent};
 
 const TIMEOUT: Duration = Duration::from_secs(15);
 
@@ -112,7 +112,7 @@ pub fn one_click(url: &str) -> Result<(), UnsubscribeError> {
 }
 
 fn config() -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
-    ureq::Agent::config_builder()
+    http_config()
         .max_redirects(0)
         .http_status_as_error(false)
         .timeout_global(Some(TIMEOUT))
