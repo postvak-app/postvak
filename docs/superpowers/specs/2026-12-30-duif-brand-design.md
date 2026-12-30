@@ -126,7 +126,7 @@ Outside this repo, by the owner: the `postvak-app` avatar, the GitHub social pre
 - `install.sh` over an install that has the old scalable icon leaves no `scalable/apps/<id>.svg`.
 - Snapshots are regenerated and looked at, in light and dark.
 - By eye on a real desktop: the Dock and menu bar on macOS, the task bar, launcher and tray on KDE Plasma, and the launcher on GNOME.
-- **Before PR 1 merges:** a search for similar pigeon and bird marks among mail and messaging apps, and for trademarks. A first search on 2026-12-30 found no close copy among about 40 app icons. At least five mail apps are called Pigeon, so the arch must stay clear at every size of the colour icon. The trademark registers are not checked yet; the owner does that by hand. A conflict stops the work.
+- **Before PR 1 merges:** a search for similar pigeon and bird marks among mail and messaging apps, and for trademarks. A first search on 2026-12-30 found no close copy among about 40 app icons. At least five mail apps are called Pigeon, so the arch must stay clear at every size of the colour icon. The trademark registers were not searched: the owner chose to skip that and go ahead.
 
 ## Risks
 

@@ -34,12 +34,10 @@
 
 No code. This gate comes first, because a conflict stops the work.
 
-- [x] **Step 1 (done 2026-12-30, except the registers, which refuse automated searches; the owner searches those by hand):** Search the web, the Mac App Store and Flathub for mail and messaging apps with a pigeon or bird mark. Include Pidgin. Search EUIPO TMview and the Benelux register for figurative pigeon marks in classes 9, 38 and 42.
-- [x] **Step 2 (done; a go on condition that the registers are clean):** Give the owner a list: name, link, picture, how close it is. Ask for a go or no-go. This is a designer's search, not legal advice; say so.
+- [x] **Step 1 (done 2026-12-30, except the registers, which refuse automated searches; see Step 3):** Search the web, the Mac App Store and Flathub for mail and messaging apps with a pigeon or bird mark. Include Pidgin. Search EUIPO TMview and the Benelux register for figurative pigeon marks in classes 9, 38 and 42.
+- [x] **Step 2 (done; the owner gave a go):** Give the owner a list: name, link, picture, how close it is. Ask for a go or no-go. This is a designer's search, not legal advice; say so.
 
-- [ ] **Step 3:** The owner confirms that the Benelux register and TMview show no conflict in classes 9, 38 and 42, for the image and for the name.
-
-Expected: that confirmation before Task 2.
+- [x] **Step 3: Registers not searched.** The owner chose on 2026-12-30 to skip the Benelux register and TMview, and to go ahead.
 
 ---
 
