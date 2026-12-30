@@ -84,7 +84,7 @@ The notification click test runs against a stand-in server on a private session 
 ## Build speed
 `mise install` brings the tools the checks, docs and packaging use: cargo-deny, cargo-machete, cargo-nextest, codegraph, kache, mdbook, resvg and more. Run `codegraph init -y` once per clone and per worktree; a worktree inside this one otherwise reads the main checkout's index, which holds another branch. It re-indexes on its own after that. Run `kache init` once per machine to make kache your `RUSTC_WRAPPER`; it edits your own `~/.cargo/config.toml`, so the repo does not do it for you. Edit loop: `cargo check`, `cargo nextest run`.
 
-Run `packaging/icons.sh` after changing `assets/icon.svg`, `assets/logo.src.svg` or `assets/social-preview.src.svg`, and commit what it writes.
+Run `packaging/icons.sh` after changing `assets/icon.svg`, `assets/logo.src.svg`, `assets/social-preview.src.svg` or `assets/tray.svg`, and commit what it writes.
 
 ## Stacked PRs
 When a change builds on one still in review, or is too big to review in one go, stack it with GitHub's `gh stack` extension (`gh extension install github/gh-stack`; `gh skill install github/gh-stack` teaches an agent its commands). `gh stack init` or `add` makes each layer a branch, `gh stack submit` opens one PR per branch and links them as a Stack on GitHub, each based on the branch below it.
