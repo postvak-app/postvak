@@ -19,6 +19,22 @@ rm -rf "$out"/.git "$out"/.github "$out"/README.md
 
 mdbook build "$book" --dest-dir "$out/docs"
 
+# mdBook gives every page the book's description and no canonical URL, so each page gets its own from descriptions.tsv.
+for page in "$out"/docs/*.html; do
+    name=$(basename "$page")
+    # The menu bar's title is an <h1> on every page, next to the page's own heading; one <h1> per page reads better to search engines.
+    perl -0pi -e 's{<h1 class="menu-title">(.*?)</h1>}{<p class="menu-title">$1</p>}s' "$page"
+    case $name in 404.html | print.html | toc.html) continue ;; esac
+    description=$(awk -F'\t' -v name="$name" '$1 == name { print $2 }' "$book/descriptions.tsv")
+    [ -n "$description" ] || { echo "docs/descriptions.tsv has no description for $name" >&2; exit 1; }
+    url="https://postvak.pataar.nl/docs/$name"
+    [ "$name" = index.html ] && url=https://postvak.pataar.nl/docs/
+    DESCRIPTION=$description URL=$url perl -pi -e '
+        s{<meta (name="description"|property="og:description") content="[^"]*">}{<meta $1 content="$ENV{DESCRIPTION}">};
+        s{(<meta name="description"[^>]*>)}{$1\n        <link rel="canonical" href="$ENV{URL}">\n        <meta property="og:url" content="$ENV{URL}">};
+    ' "$page"
+done
+
 for page in "$out"/docs/*.html; do
     name=$(basename "$page")
     [ -e "$out/$name" ] && continue
@@ -41,6 +57,11 @@ done
     echo '<?xml version="1.0" encoding="UTF-8"?>'
     echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
     echo '<url><loc>https://postvak.pataar.nl/</loc></url>'
+    for page in "$website"/*.html; do
+        name=$(basename "$page")
+        case $name in 404.html | index.html) continue ;; esac
+        echo "<url><loc>https://postvak.pataar.nl/$name</loc></url>"
+    done
     echo '<url><loc>https://postvak.pataar.nl/docs/</loc></url>'
     for page in "$out"/docs/*.html; do
         name=$(basename "$page")

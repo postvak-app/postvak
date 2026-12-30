@@ -3,7 +3,7 @@ name: Docs
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/docs.yml, assets/**, docs/book.toml, docs/site.sh, docs/src/**, docs/theme/**, packaging/linux/flatpak-repo.sh]
+    paths: [.github/workflows/docs.yml, assets/**, docs/book.toml, docs/descriptions.tsv, docs/site.sh, docs/src/**, docs/theme/**, packaging/linux/flatpak-repo.sh]
   # flatpak.yml starts this once a release's bundles are attached, so the Flatpak repository gets them; postvak-app/website
   # starts it on every push to its main, so the landing page goes live.
   workflow_dispatch:
