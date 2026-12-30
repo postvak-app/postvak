@@ -100,7 +100,7 @@ pub fn check(
 
 /// Asks GitHub for the latest release; any status but 2xx is an error.
 pub fn fetch() -> anyhow::Result<String> {
-    let agent: ureq::Agent = ureq::Agent::config_builder()
+    let agent: ureq::Agent = postvak_core::net::http_config()
         .timeout_global(Some(TIMEOUT))
         .build()
         .into();

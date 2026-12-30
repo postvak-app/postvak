@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use super::{Bytes, Content, FetchDone, FetchJob, MAX_REMOTE, Wake, content};
 use crate::worker::spawn;
-use postvak_core::net::{public, public_agent};
+use postvak_core::net::{http_config, public, public_agent};
 
 /// A larger response counts as failed.
 const MAX_BYTES: u64 = 16 * 1024 * 1024;
@@ -358,7 +358,7 @@ pub(crate) fn get(url: &str) -> Option<Vec<u8>> {
 }
 
 fn config() -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
-    ureq::Agent::config_builder()
+    http_config()
         .max_redirects(0)
         // Every worker may keep its connection to a host for the next image, rather than connecting again.
         .max_idle_connections_per_host(PER_HOST)
