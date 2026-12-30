@@ -26,7 +26,7 @@ pub(crate) type Rgba = [f32; 4];
 /// The dark page behind a message, `Theme.night.background`: a white page becomes this.
 pub(crate) const PAGE: Rgb = rgb8(0x1b, 0x1e, 0x27);
 /// Links that no longer read on the dark page, `Theme.night.accent`.
-pub(crate) const LINK: Rgb = rgb8(0xf3, 0xb3, 0x9d);
+pub(crate) const LINK: Rgb = rgb8(0x3f, 0xd6, 0xb0);
 /// WCAG AA for body text.
 const AA: f32 = 4.5;
 /// Text this close to a background the sender painted behind it was hidden on purpose (a preheader, a spam trap): it

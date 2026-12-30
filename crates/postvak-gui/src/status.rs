@@ -231,7 +231,7 @@ pub(crate) enum Dot {
     Failed,
     /// A filled dot in the success colour.
     UpToDate,
-    /// A vermilion ring.
+    /// A filled dot in the muted colour.
     Offline,
 }
 
@@ -326,7 +326,7 @@ mod tests {
     }
 
     #[test]
-    fn an_up_to_date_account_gets_a_vermilion_dot_and_an_error_wins() {
+    fn an_up_to_date_account_gets_a_success_dot_and_an_error_wins() {
         let mut account = account();
         assert!(!failed(&account));
         assert_eq!(dot(&account), None);

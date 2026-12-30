@@ -1,4 +1,4 @@
-// Inkt: per mode a pane palette and a frame palette (menu bar, folders, sync line) around it, paper in light mode and
+// Duif: per mode a pane palette and a frame palette (menu bar, folders, sync line) around it, paper in light mode and
 // near-black ink in dark, the ink that marks the selected row, the grid every size comes from (`theme.rs` has the
 // sizes Rust needs; a test keeps them equal), and the bundled fonts.
 import "../assets/fonts/Gabarito-Bold.ttf";
@@ -51,18 +51,18 @@ export global Theme {
     out property <Palette> pane: dark ? night : paper;
     // The frame around them: menu bar, folders, sync line.
     out property <Palette> frame: dark ? frame-night : frame-day;
-    // Ink blue in both modes: toasts, a proposal's TOML and the pill beside a drag.
+    // Indigo ink in light mode, near-black in dark: toasts, a proposal's TOML and the pill beside a drag.
     out property <Palette> ink: dark ? frame-night : ink-day;
     // The selected row or folder while its pane has the keyboard: solid ink. It is `selected`, a tint, while another
     // pane does.
-    out property <color> cursor: dark ? #37486f : #1c2436;
+    out property <color> cursor: dark ? #3f3f86 : #1f1f4a;
     out property <color> on-cursor: #f8f4ec;
     out property <color> on-cursor-muted: dark ? #cdd3e4 : #b9bfd0;
-    out property <color> cursor-mark: dark ? #f9b8a2 : #f59a7c;
+    out property <color> cursor-mark: #3fd6b0;
     // A switch that is on.
-    out property <color> switch-on: dark ? #8ea3d6 : #1c2436;
+    out property <color> switch-on: dark ? #aeb8e8 : #1f1f4a;
     // Behind the line that says a proposal waits.
-    out property <color> notice: dark ? #2e221f : #fbe9e1;
+    out property <color> notice: dark ? #1a2b28 : #e3f0e8;
 
     out property <length> control: 28px;
     // The message actions, the list's filter button and the search field: a little larger than `control`.
@@ -98,13 +98,13 @@ export global Theme {
     out property <color> shadow: #0006;
     out property <color> scrim: #0005;
     out property <length> scrim-blur: 12px;
-    // The one action a screen leads with, in both modes: the website's vermilion, darkened so white text passes AA.
-    out property <color> brand: #c4441f;
-    out property <color> brand-hover: #a93a1a;
+    // The one action a screen leads with, in both modes: the green of the pigeon's neck, darkened so white text passes AA.
+    out property <color> brand: #08705d;
+    out property <color> brand-hover: #065a4b;
     out property <color> on-brand: #ffffff;
-    out property <color> brand-glow: #e8562f66;
-    // The website's peach: the glyph of an empty pane.
-    out property <color> brand-soft: #f3b39d;
+    out property <color> brand-glow: #17a68c66;
+    // The blue-grey of the pigeon's feathers: the glyph of an empty pane.
+    out property <color> brand-soft: #aeb8e8;
     // The dot before each account's heading, in turn: the website's code colours, darkened on the paper frame.
     out property <[color]> account-dots: dark ? [#9fb6e6, #e6b85c, #9ccb8f, #f3b39d] : [#4a68b0, #b27a10, #4f7f2b, #b83d1c];
     // Whether the desktop asks for less motion (`motion.rs`): every duration below is then 0, and the pulses hold
@@ -151,28 +151,28 @@ export global Theme {
     out property <[color]> avatars: dark ? [#2b3650, #5a2a22, #4f3d1f, #2f3f2a, #263b3d, #3a2f48] : [#dfe1ea, #f5d9d0, #e9dcc0, #d6dfc8, #cfdcdc, #e4d8e6];
 
     out property <Palette> paper: {
-        accent: #b83d1c,
+        accent: #08705d,
         added: #e6eedb,
         background: #fffdf9,
         border: #e5dfd2,
         error: #a8202e,
         faint: #ffffff,
-        heading: #1c2436,
-        highlight: #c4441f,
+        heading: #1f1f4a,
+        highlight: #08705d,
         hover: #f1ebdf,
         muted: #646574,
-        on-accent: #1c2436,
+        on-accent: #1f1f4a,
         panel: #faf7f1,
         pressed: #e5dfd2,
         secondary: #4d5063,
         selected: #e6e6ea,
-        strong: #0a0e1b,
+        strong: #0b0c24,
         success: #3d6420,
-        text: #1c2436,
+        text: #1f1f4a,
         warning: #8a5a00,
     };
     out property <Palette> night: {
-        accent: #f3b39d,
+        accent: #3fd6b0,
         added: #18241a,
         background: #1b1e27,
         border: #2b3042,
@@ -180,7 +180,7 @@ export global Theme {
         // Lifted above `background`, as the website's dark cards are.
         faint: #242835,
         heading: #f3eee4,
-        highlight: #f08a68,
+        highlight: #3fd6b0,
         hover: #242835,
         muted: #9b9aa4,
         on-accent: #f3eee4,
@@ -194,56 +194,56 @@ export global Theme {
         warning: #e6b85c,
     };
     out property <Palette> frame-day: {
-        accent: #a93a1a,
+        accent: #08705d,
         added: #dfe6cf,
         background: #efe9dc,
         border: #dcd4c2,
         error: #a8202e,
         faint: #fffdf9,
-        heading: #1c2436,
-        highlight: #b2391a,
+        heading: #1f1f4a,
+        highlight: #08705d,
         hover: #e6dfcf,
         muted: #5e5d67,
-        on-accent: #1c2436,
+        on-accent: #1f1f4a,
         panel: #efe9dc,
         pressed: #d5ccb8,
         secondary: #45485a,
         selected: #dfd7c5,
-        strong: #0a0e1b,
+        strong: #0b0c24,
         success: #3d6420,
-        text: #1c2436,
+        text: #1f1f4a,
         warning: #7a4f00,
     };
     out property <Palette> ink-day: {
-        accent: #f08a68,
+        accent: #3fd6b0,
         added: #18241a,
-        background: #1c2436,
-        border: #2b3650,
+        background: #1f1f4a,
+        border: #2f2f66,
         error: #ffb4a8,
-        faint: #273049,
+        faint: #28285a,
         heading: #f3eee4,
-        highlight: #f08a68,
-        hover: #253050,
-        muted: #a8adbd,
+        highlight: #3fd6b0,
+        hover: #28285a,
+        muted: #b3b6d6,
         on-accent: #ffffff,
-        panel: #1c2436,
-        pressed: #34405e,
+        panel: #1f1f4a,
+        pressed: #45457f,
         secondary: #cfd3df,
-        selected: #2b3650,
+        selected: #2f2f66,
         strong: #ffffff,
         success: #a9c98a,
         text: #f3eee4,
         warning: #f2cc7a,
     };
     out property <Palette> frame-night: {
-        accent: #f08a68,
+        accent: #3fd6b0,
         added: #18241a,
         background: #0f121c,
         border: #222a3b,
         error: #ffb4a8,
         faint: #1a2030,
         heading: #f3eee4,
-        highlight: #f08a68,
+        highlight: #3fd6b0,
         hover: #1a2030,
         muted: #9ba0b3,
         on-accent: #ffffff,

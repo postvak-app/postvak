@@ -19,7 +19,7 @@ export struct StatusLine {
     outbox: bool,
 }
 
-// A hairline under the status text while headers or bodies come in: vermilion on the chrome's border colour, gliding
+// A hairline under the status text while headers or bodies come in: green on the chrome's border colour, gliding
 // between chunks. It fades out holding its last value, and a new fetch starts from its own value without rewinding.
 component Meter inherits Rectangle {
     // 0 to 1, or below 0 when nothing is fetched.
@@ -121,8 +121,8 @@ export component StatusBar inherits VerticalLayout {
                             width: 7px;
                             height: self.width;
                             border-radius: self.width / 2;
-                            // Green once up to date, pulsing while a sync runs, quiet when offline; only a failure
-                            // gets a ring.
+                            // The success colour once up to date, a pulsing accent while a sync runs, quiet when offline;
+                            // only a failure gets a ring.
                             border-width: root.line.dot == Dot.failed ? 1.5px : 0px;
                             border-color: Theme.frame.error;
                             background: root.line.dot == Dot.up-to-date ? Theme.frame.success : root.line.dot == Dot.offline ? Theme.frame.muted : root.line.syncing ? Theme.frame.accent : Theme.frame.accent.transparentize(100%);

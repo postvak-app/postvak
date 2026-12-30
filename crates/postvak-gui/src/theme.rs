@@ -234,6 +234,16 @@ mod tests {
         }
     }
 
+    /// Red only means trouble, so the accent stays on the green side in every palette.
+    #[test]
+    fn the_accent_is_green_in_every_palette() {
+        for p in palettes() {
+            for color in [p.accent, p.highlight] {
+                assert!(color.green() > color.red(), "{:?}: {color:?}", p.panel);
+            }
+        }
+    }
+
     /// Selected text in a field is drawn in `on_accent` on `selected`.
     #[test]
     fn selected_text_in_text_fields_is_readable_in_every_palette() {
